@@ -242,10 +242,13 @@
                         <label for="inputTechPhone" class="form-label">
                             Phone Number <span class="text-[#D93025]">*</span>
                         </label>
-                        <input type="text"
+                        <input type="tel"
                                id="inputTechPhone"
                                name="phone_number"
                                value="{{ obj.phone_number|default:'' }}"
+                               inputmode="tel"
+                               pattern="[0-9+\-\s()]{7,20}"
+                               title="Enter a valid phone number (7–15 digits)"
                                placeholder="e.g. +880 17XX-XXXXXX"
                                class="form-input-field"
                                required>

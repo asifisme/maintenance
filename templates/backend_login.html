@@ -4,7 +4,7 @@
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
-        <title>{{ site_setting.site_title|default:'Mintanance HUB' }} — Admin Login</title>
+        <title>{{ site_setting.site_title|default:'Digital Product Passport & Maintenance System' }} — Admin Login</title>
         <link rel="icon"
               type="image/png"
               href="{% url 'backend:serve_optimized_image' 'no_image' %}?width=300&quality=100&image_path=favicon">
@@ -39,9 +39,9 @@
     <body class="antialiased bg-white text-slate-800 font-sans min-h-screen flex items-center justify-center">
         <main class="w-full max-w-md px-6 py-12 flex flex-col items-center">
             <div class="text-center mb-10">
-                <h1 class="text-[24px] font-bold tracking-tight text-[#3498C7] mb-8">Digital Product Passport  & Maintenance System</h1>
+                <h1 class="text-[24px] font-bold tracking-tight text-[#3498C7] mb-8">Digital Product Passport &amp; Maintenance System</h1>
                 <h2 class="text-3xl font-bold text-[#3D3D3D] mb-2">Welcome back</h2>
-                <p class="text-sm text-gray-500 font-normal">Sign in to manage your pet food store and orders</p>
+                <p class="text-sm text-gray-500 font-normal">Sign in to manage buildings, equipment, and maintenance operations</p>
             </div>
             {% if messages %}
                 <ul class="w-full mb-4 space-y-2">
@@ -59,14 +59,17 @@
             {% endif %}
             <form id="adminLoginForm" method="POST" class="w-full space-y-5" novalidate>
                 {% csrf_token %}
+                {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
                 <div>
                     <label for="id_username"
-                           class="block text-sm font-semibold text-gray-700 mb-1.5">Email Address</label>
+                           class="block text-sm font-semibold text-gray-700 mb-1.5">Email or Username</label>
                     <div class="relative">
                         <input type="text"
                                name="username"
                                id="id_username"
-                               placeholder="Enter your email"
+                               value="{{ form.username.value|default:'' }}"
+                               placeholder="Enter your email or username"
+                               autocomplete="username"
                                class="w-full h-12 px-4 rounded-lg border border-[#FFE2D5] focus:outline-none focus:border-hubBlue-400 text-gray-700 placeholder-gray-400 transition"
                                required>
                     </div>
@@ -109,11 +112,17 @@
                         <input type="checkbox"
                                id="remember"
                                name="remember"
+                               value="1"
                                class="h-3.5 w-3.5 rounded border-gray-300 text-hubBlue-500 focus:ring-hubBlue-400">
                         <span>Remember me</span>
                     </label>
-                    <a href="#" class="text-xs font-medium text-[#3498C7] hover:underline">Forgot password?</a>
+                    <button type="button"
+                            onclick="document.getElementById('forgotPwdHint').classList.toggle('hidden')"
+                            class="text-xs font-medium text-[#3498C7] hover:underline">Forgot password?</button>
                 </div>
+                <p id="forgotPwdHint" class="hidden text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                    Please contact a System Administrator to reset your account password from User Management.
+                </p>
                 <div class="pt-4">
                     <button type="submit"
                             class="w-full h-12 rounded-lg bg-[#3498C7] text-white text-sm font-semibold tracking-wide shadow-[0_10px_20px_-5px_rgba(52,152,199,0.4)] hover:bg-[#2A85B0] active:scale-[0.99] transition focus:outline-none">
@@ -123,40 +132,29 @@
             </form>
         </main>
         <script>
-        // Run storage verification on mount
+        localStorage.removeItem("id_password_backend");
         getInfo();
 
         const loginForm = document.getElementById("adminLoginForm");
 
-        loginForm.addEventListener("submit", function (event) {
+        loginForm.addEventListener("submit", function () {
             const rememberMeCheckbox = document.getElementById("remember");
-            if (rememberMeCheckbox.checked) {
-                const username = document.getElementById("id_username");
-                const password = document.getElementById("id_password");
-
-                if (username.value && password.value) {
-                    localStorage.setItem("id_username_backend", username.value);
-                    localStorage.setItem("id_password_backend", password.value);
-                }
+            const username = document.getElementById("id_username");
+            if (rememberMeCheckbox.checked && username.value) {
+                localStorage.setItem("id_username_backend", username.value);
             } else {
                 localStorage.removeItem("id_username_backend");
-                localStorage.removeItem("id_password_backend");
             }
         });
 
         function getInfo() {
             const rememberMeCheckbox = document.getElementById("remember");
             const get_username = localStorage.getItem("id_username_backend");
-            const get_password = localStorage.getItem("id_password_backend");
+            const username = document.getElementById("id_username");
 
-            if (get_username && get_password) {
-                const username = document.getElementById("id_username");
-                const password = document.getElementById("id_password");
+            if (get_username && username && !username.value) {
                 username.value = get_username;
-                password.value = get_password;
                 rememberMeCheckbox.checked = true;
-            } else {
-                rememberMeCheckbox.checked = false;
             }
         }
 

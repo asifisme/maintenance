@@ -187,12 +187,13 @@
             }
 
             if (matchCount === 0) {
-                $optionsList.find('.division-option').removeClass('hidden');
-                $optionsCard.removeClass('hidden');
+                $optionsCard.addClass('hidden');
+                $('#divisionNoMatchMsg').removeClass('hidden');
                 $createBox.removeClass('hidden');
                 $createLabel.text(query.trim());
             } else if (!exactMatchFound) {
                 $optionsCard.removeClass('hidden');
+                $('#divisionNoMatchMsg').addClass('hidden');
                 $createBox.removeClass('hidden');
                 $createLabel.text(query.trim());
             } else {
@@ -211,13 +212,11 @@
         $searchInput.on('keydown', function(e) {
             if (e.key === 'Enter') {
                 e.preventDefault();
-                if (!$createBox.hasClass('hidden')) {
+                const $first = $optionsList.find('.division-option:not(.hidden)').first();
+                if ($first.length && !$optionsCard.hasClass('hidden')) {
+                    $first.trigger('click');
+                } else if (!$createBox.hasClass('hidden')) {
                     $('#btnQuickCreateDivision').trigger('click');
-                } else {
-                    const $first = $optionsList.find('.division-option:not(.hidden)').first();
-                    if ($first.length) {
-                        $first.trigger('click');
-                    }
                 }
             }
         });
@@ -346,12 +345,13 @@
             }
 
             if (matchCount === 0) {
-                $subOptionsList.find('.subdivision-option').removeClass('hidden');
-                $subOptionsCard.removeClass('hidden');
+                $subOptionsCard.addClass('hidden');
+                $('#subdivisionNoMatchMsg').removeClass('hidden');
                 $subCreateBox.removeClass('hidden');
                 $subCreateLabel.text(query.trim());
             } else if (!exactMatchFound) {
                 $subOptionsCard.removeClass('hidden');
+                $('#subdivisionNoMatchMsg').addClass('hidden');
                 $subCreateBox.removeClass('hidden');
                 $subCreateLabel.text(query.trim());
             } else {
@@ -371,13 +371,11 @@
         $subSearchInput.on('keydown', function(e) {
             if (e.key === 'Enter') {
                 e.preventDefault();
-                if (!$subCreateBox.hasClass('hidden')) {
+                const $first = $subOptionsList.find('.subdivision-option:not(.hidden)').first();
+                if ($first.length && !$subOptionsCard.hasClass('hidden')) {
+                    $first.trigger('click');
+                } else if (!$subCreateBox.hasClass('hidden')) {
                     $('#btnQuickCreateSubdivision').trigger('click');
-                } else {
-                    const $first = $subOptionsList.find('.subdivision-option:not(.hidden)').first();
-                    if ($first.length) {
-                        $first.trigger('click');
-                    }
                 }
             }
         });
@@ -550,12 +548,13 @@
             }
 
             if (matchCount === 0) {
-                $secOptionsList.find('.section-option').removeClass('hidden');
-                $secOptionsCard.removeClass('hidden');
+                $secOptionsCard.addClass('hidden');
+                $('#sectionNoMatchMsg').removeClass('hidden');
                 $secCreateBox.removeClass('hidden');
                 $secCreateLabel.text(query.trim());
             } else if (!exactMatchFound) {
                 $secOptionsCard.removeClass('hidden');
+                $('#sectionNoMatchMsg').addClass('hidden');
                 $secCreateBox.removeClass('hidden');
                 $secCreateLabel.text(query.trim());
             } else {
@@ -575,13 +574,11 @@
         $secSearchInput.on('keydown', function(e) {
             if (e.key === 'Enter') {
                 e.preventDefault();
-                if (!$secCreateBox.hasClass('hidden')) {
+                const $first = $secOptionsList.find('.section-option:not(.hidden)').first();
+                if ($first.length && !$secOptionsCard.hasClass('hidden')) {
+                    $first.trigger('click');
+                } else if (!$secCreateBox.hasClass('hidden')) {
                     $('#btnQuickCreateSection').trigger('click');
-                } else {
-                    const $first = $secOptionsList.find('.section-option:not(.hidden)').first();
-                    if ($first.length) {
-                        $first.trigger('click');
-                    }
                 }
             }
         });
@@ -942,6 +939,8 @@
         $('#reviewBuildingId').text($('#inputBuildingId').val() || '----');
         $('#reviewBuildingName').text($('#inputBuildingName').val() || '----');
         $('#reviewSiteName').text($('#inputSiteName').val() || '----');
+        $('#reviewEstDate').text($('#inputEstDate').val() || '----');
+        $('#reviewDivision').text($('#divisionSearchInput').val() || '----');
 
         const subText = $('#subdivisionSearchInput').val();
         $('#reviewSubdivision').text(subText || '----');

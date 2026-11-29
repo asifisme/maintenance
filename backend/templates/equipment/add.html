@@ -11,9 +11,15 @@
     <svg class="w-3.5 h-3.5 text-[#9E9D9B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
     </svg>
-    <a href="{% url 'backend:building_list' %}" class="px-3 py-1 rounded-[6px] bg-[#EAEAE8] text-[#5C5B59] font-medium hover:bg-[#E0E0DF] transition-colors shrink-0">
-        Buildings
+    <a href="{% url 'backend:equipment_list' %}" class="px-3 py-1 rounded-[6px] bg-[#EAEAE8] text-[#5C5B59] font-medium hover:bg-[#E0E0DF] transition-colors shrink-0">
+        Equipment
     </a>
+    <svg class="w-3.5 h-3.5 text-[#9E9D9B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+    </svg>
+    <span class="px-3 py-1 rounded-[6px] bg-[#EAEAE8] text-[#2B2823] font-medium shrink-0">
+        {% if is_edit %}Update Equipment{% else %}Add Equipment{% endif %}
+    </span>
 {% endblock %}
 
 {% block main_class %}w-full px-[15px] py-4 flex-1{% endblock %}
@@ -21,16 +27,12 @@
 {% block page_header %}
 <div class="w-full pt-1 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
     <div>
-        <h1 class="bld-mono text-[24px] font-medium text-[#2B2823] leading-tight">{% if is_edit %}Update Equipment{% else %}Add  New  Equipment{% endif %}</h1>
-        <p class="text-[13.5px] text-[#716F6C] mt-1">Manage government buildings and their equipment from one place.</p>
+        <h1 class="bld-mono text-[24px] font-medium text-[#2B2823] leading-tight">{% if is_edit %}Update Equipment{% else %}Add New Equipment{% endif %}</h1>
+        <p class="text-[13.5px] text-[#716F6C] mt-1">{% if is_edit %}Update equipment specifications, building assignment, and maintenance schedule.{% else %}Register new equipment, technical specifications, and maintenance schedule.{% endif %}</p>
     </div>
     <div class="flex items-center gap-2.5">
-        <a href="{% url 'backend:building_add' %}" class="btn-forest">
-            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19"></line>
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-            <span>Add Buildings</span>
+        <a href="{% url 'backend:equipment_list' %}" class="btn-secondary">
+            <span>Back to Equipment</span>
         </a>
     </div>
 </div>

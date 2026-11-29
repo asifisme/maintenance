@@ -12,6 +12,7 @@ def checkUserPermission(request, access_type, menu_url):
             "can_view": "can_view",
             "can_add": "can_add",
             "can_update": "can_update",
+            "can_edit": "can_update",
             "can_delete": "can_delete",
         }
 

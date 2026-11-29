@@ -43,8 +43,16 @@ from PIL import Image
 from io import BytesIO
 from django.db.models import Min
 from django.views.generic import ListView, CreateView, UpdateView, DetailView 
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.core.exceptions import ValidationError
 from .common_func import checkUserPermission
-from backend.forms import UserCreateForm 
+from backend.forms import (
+    UserCreateForm,
+    UserUpdateForm,
+    CustomUserLoginForm,
+    MaintenanceForm,
+    validate_phone_value,
+)
 
 
 from backend.models import (
@@ -297,25 +305,43 @@ def search_backend_menus(request):
 
 
 def backend_login(request):
+    raw_next = (request.POST.get('next') or request.GET.get('next') or '').strip()
+    is_safe_next = bool(
+        raw_next
+        and url_has_allowed_host_and_scheme(
+            url=raw_next,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        )
+        and raw_next != reverse('backend:backend_logout')
+    )
+    safe_next_url = raw_next if is_safe_next else '/'
+
     if request.user.is_authenticated:
-        return redirect('backend:backend_logout')
+        return redirect(safe_next_url)
 
     form = CustomUserLoginForm(request.POST or None)
 
     if request.method == 'POST' and form.is_valid():
-        username = form.cleaned_data.get('username')
+        identifier = form.cleaned_data.get('username')
         password = form.cleaned_data.get('password')
 
         user_ip = request.META.get('HTTP_X_FORWARDED_FOR') or request.META.get('REMOTE_ADDR')
 
-        user = User.objects.filter(username=username).first()
+        user = (
+            User.objects.filter(Q(username__iexact=identifier) | Q(email__iexact=identifier))
+            .order_by('-is_superuser', 'id')
+            .first()
+        )
 
         if user:
-            authenticated_user = authenticate(request, username=username, password=password)
+            authenticated_user = authenticate(request, username=user.username, password=password)
 
             if authenticated_user is not None:
                 login(request, authenticated_user)
-                LoginLog.objects.create(user_id=user.id, username=username, login_ip=user_ip, login_status=True)
+                if not request.POST.get('remember'):
+                    request.session.set_expiry(0)
+                LoginLog.objects.create(user_id=user.id, username=user.username, login_ip=user_ip, login_status=True)
 
                 if user.is_superuser:
                     menu_list = BackendMenu.objects.filter(is_active=True)
@@ -333,13 +359,13 @@ def backend_login(request):
                             }
                         )
 
-                next_url = '/'
-                return redirect(next_url)
+                return redirect(safe_next_url)
 
-        LoginLog.objects.create(username=username, login_ip=user_ip, login_status=False)
-        messages.error(request, "Invalid username or password.")
+        LoginLog.objects.create(username=identifier, login_ip=user_ip, login_status=False)
+        messages.error(request, "Invalid email/username or password.")
     context = {
-        'form': form
+        'form': form,
+        'next_url': raw_next if is_safe_next else '',
     }
     return render(request, 'backend_login.html', context)
 
@@ -390,7 +416,7 @@ class UserListView(ListView):
 
     def dispatch(self, request, *args, **kwargs):
         # Check permission before anything else
-        if not checkUserPermission(request, "can_add", "/backend/user/"):
+        if not checkUserPermission(request, "can_view", "/backend/user/"):
             return render(request, "403.html", status=403)
         return super().dispatch(request, *args, **kwargs)
 
@@ -476,10 +502,19 @@ def user_update(request, data_id):
     user_obj = get_object_or_404(User, id=data_id)
 
     if request.method == 'POST':
-        # Update logic goes here
-        pass
+        form = UserUpdateForm(request.POST, instance=user_obj)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'User details have been updated successfully!')
+            return redirect('backend:user_list')
+        else:
+            for field, errors in form.errors.items():
+                for error in errors:
+                    messages.error(request, f"{field}: {error}")
+    else:
+        form = UserUpdateForm(instance=user_obj)
 
-    return render(request, 'user/management_update.html', {"user": user_obj})
+    return render(request, 'user/update.html', {"user_obj": user_obj, "user": user_obj, "form": form})
 
 
 @login_required
@@ -518,50 +553,36 @@ def user_permission(request, user_id):
 
         try:
             user = User.objects.get(pk=user_id)
-            user.is_active = user_status
-            user.save()
+            if user_status is not None and str(user_status).strip() != '':
+                user.is_active = str(user_status).strip().lower() in ('true', '1', 'on', 'active')
+                user.save()
         except Exception:
             pass
 
         exist_all_permission = UserMenuPermission.objects.filter(user_id=user_id)
         for exist_permission in exist_all_permission:
-            if exist_permission.id not in selected_menus:
+            if str(exist_permission.menu_id) not in selected_menus and exist_permission.id not in selected_menus:
                 exist_permission.can_view = False
                 exist_permission.can_add = False
                 exist_permission.can_update = False
                 exist_permission.can_delete = False
                 exist_permission.is_active = False
-                exist_permission.updated_at = datetime.now()
+                exist_permission.updated_at = timezone.now()
                 exist_permission.deleted_by_id = request.user.id
                 exist_permission.save()
 
         if user_id and username and selected_menus:
             for menu_id in selected_menus:
-                if menu_id in can_view:
-                    user_view_access = True
-                else:
-                    user_view_access = False
-
-                if menu_id in can_add:
-                    user_add_access = True
-                else:
-                    user_add_access = False
-
-                if menu_id in can_update:
-                    user_update_access = True
-                else:
-                    user_update_access = False
-
-                if menu_id in can_delete:
-                    user_delete_access = True
-                else:
-                    user_delete_access = False
+                user_view_access = menu_id in can_view
+                user_add_access = menu_id in can_add
+                user_update_access = menu_id in can_update
+                user_delete_access = menu_id in can_delete
 
                 exist_permission = UserMenuPermission.objects.filter(user_id=user_id, menu_id=menu_id)
                 if exist_permission:
                     exist_permission.update(
                         updated_by_id=request.user.id, can_view=user_view_access, can_add=user_add_access,
-                        can_update=user_update_access, can_delete=user_delete_access, updated_at=datetime.now(), is_active=True,
+                        can_update=user_update_access, can_delete=user_delete_access, updated_at=timezone.now(), is_active=True,
                     )
                 else:
                     UserMenuPermission.objects.create(
@@ -1413,7 +1434,7 @@ def building_details(request, data_id):
 
     # Handle assigning unassigned equipments directly from the Add Equipment modal
     if request.method == 'POST' and request.POST.get('action') == 'assign_equipments':
-        if not checkUserPermission(request, 'can_edit', '/backend/location/building/'):
+        if not checkUserPermission(request, 'can_update', '/backend/location/building/'):
             messages.error(request, 'You do not have permission to assign equipment.')
             return render(request, '403.html', status=403)
 
@@ -1910,8 +1931,8 @@ def dash_board(request):
         comp_rate = round((tot_comp / tot_req) * 100) if tot_req > 0 else 0
         comp_rate = min(100, comp_rate)
 
-        req_delta = round(((tot_req - prev_req) / prev_req) * 100) if prev_req > 0 else (100 if tot_req > 0 else 0)
-        comp_delta = round(((tot_comp - prev_comp) / prev_comp) * 100) if prev_comp > 0 else (100 if tot_comp > 0 else 0)
+        req_delta = 0 if tot_req == 0 else (round(((tot_req - prev_req) / prev_req) * 100) if prev_req > 0 else 100)
+        comp_delta = 0 if tot_comp == 0 else (round(((tot_comp - prev_comp) / prev_comp) * 100) if prev_comp > 0 else 100)
 
         return {
             'labels': labels,
@@ -2148,8 +2169,17 @@ def technician_add(request):
         phone_number = request.POST.get('phone_number', '').strip()
         about = request.POST.get('about', '').strip() 
         
+        phone_error = None
+        if phone_number:
+            try:
+                phone_number = validate_phone_value(phone_number)
+            except ValidationError as exc:
+                phone_error = exc.messages[0] if exc.messages else 'Invalid phone number.'
+
         if not user_id and not first_name:
             messages.error(request, 'Please provide either a User Account or a First Name.')
+        elif phone_error:
+            messages.error(request, phone_error)
         else:
             selected_user = None
             if user_id:
@@ -2205,6 +2235,13 @@ def technician_update(request, data_id):
         phone_number = request.POST.get('phone_number', '').strip()
         about = request.POST.get('about', '').strip() 
         
+        if phone_number:
+            try:
+                phone_number = validate_phone_value(phone_number)
+            except ValidationError as exc:
+                messages.error(request, exc.messages[0] if exc.messages else 'Invalid phone number.')
+                return redirect('backend:technician_update', data_id=obj.id)
+
         if user_id:
             try:
                 obj.user = User.objects.get(id=user_id)
@@ -2467,9 +2504,13 @@ def technician_details(request, data_id):
         ('rejected', 'Rejected'),
     ]
 
+    active_skills = tech.active_skills
+    skills_count = len(active_skills) if active_skills else (1 if tech.primary_skill else 0)
+
     context = {
         'tech': tech,
-        'skills_list': tech.active_skills,
+        'skills_list': active_skills,
+        'skills_count': skills_count,
         'active_tab': active_tab,
         'assigned_tasks': task_page_obj,
         'tasks_total_count': len(all_task_rows),
@@ -2989,7 +3030,7 @@ def equipment_type_add(request):
 
 @login_required
 def equipment_type_update(request, data_id):
-    if not checkUserPermission(request, 'can_edit', '/backend/equipment/equipment_type/'):
+    if not checkUserPermission(request, 'can_update', '/backend/equipment/equipment_type/'):
         messages.error(request, 'You do not have permission to edit this equipment type.')
         return render(request, '403.html', status=403)
     
@@ -3111,7 +3152,7 @@ def equipment_type_data_add(request):
 
 @login_required
 def equipment_type_data_update(request, data_id):
-    if not checkUserPermission(request, 'can_edit', '/backend/equipment/equipment_type_data/'):
+    if not checkUserPermission(request, 'can_update', '/backend/equipment/equipment_type_data/'):
         messages.error(request, 'You do not have permission to edit this equipment type data.')
         return render(request, '403.html', status=403)
     
@@ -3349,6 +3390,12 @@ from backend.models import EquipmentComponents
 @require_POST
 def quick_create_equipment_type(request):
     """AJAX endpoint to quick-create an equipment type from the searchable dropdown"""
+    if not (
+        checkUserPermission(request, 'can_add', '/backend/equipment/equipment_type/')
+        or checkUserPermission(request, 'can_add', '/backend/equipment/equipment/')
+        or checkUserPermission(request, 'can_update', '/backend/equipment/equipment/')
+    ):
+        return JsonResponse({'success': False, 'error': 'You do not have permission to create equipment types.'}, status=403)
     name = request.POST.get('name', '').strip()
     if not name:
         return JsonResponse({'success': False, 'error': 'Equipment type name is required.'}, status=400)
@@ -3598,7 +3645,7 @@ def equipment_add(request):
 
 @login_required
 def equipment_update(request, data_id):
-    if not checkUserPermission(request, 'can_edit', '/backend/equipment/equipment/'):
+    if not checkUserPermission(request, 'can_update', '/backend/equipment/equipment/'):
         messages.error(request, 'You do not have permission to edit this equipment.')
         return render(request, '403.html', status=403)
 
@@ -4020,6 +4067,7 @@ def generate_qr_code(data):
 import base64
 from io import BytesIO
 
+@login_required
 def qr_equipement_views(request, data_id):
     obj = get_object_or_404(Equipment, pk=data_id, deleted=False)
     building_param = obj.building_id or ''
@@ -5255,7 +5303,7 @@ def ticket_status(request, data_id):
 
 @login_required
 def maintanaince_create(request):
-    if not checkUserPermission(request, "can_view", 'maintainance'):
+    if not checkUserPermission(request, "can_view", '/backend/maintenance/'):
         messages.error(request, 'You do not have permission to create maintainance task.')
         return render(request, '403.html', status=403)
 
@@ -5732,7 +5780,7 @@ def maintenance_record_detail(request, record_id):
         return render(request, '403.html', status=403)
 
     components = record.components.filter(deleted=False)
-    can_review = checkUserPermission(request, 'can_edit', '/backend/maintenance/') or request.user.is_superuser
+    can_review = checkUserPermission(request, 'can_update', '/backend/maintenance/') or request.user.is_superuser
 
     context = {
         'record': record,
@@ -6189,6 +6237,7 @@ def _start_ticket_work(ticket_obj, accepted_act, actor=None, verified_via_qr=Fal
     )
 
 
+@login_required
 def static_otp_verification(request):
     building_id = (request.POST.get('building_id') or request.GET.get('building') or '').strip()
     equipment_id = (request.POST.get('equipment_id') or request.GET.get('equipment') or '').strip()
@@ -6212,7 +6261,8 @@ def static_otp_verification(request):
 
     if request.method == 'POST' and ticket_obj:
         pin = (request.POST.get('pin') or '').strip()
-        if pin != '1234':
+        expected_pin = getattr(settings, 'STATIC_QR_VERIFICATION_PIN', '1234')
+        if pin != expected_pin:
             messages.error(request, 'Incorrect 4-digit PIN. Please try again.')
         else:
             accepted_qs = AssignActivities.objects.filter(
@@ -6230,7 +6280,8 @@ def static_otp_verification(request):
                 return redirect('backend:ticket_detail', data_id=ticket_obj.id)
 
             if ticket_obj.status != 'in_progress' or not accepted_act.started_at:
-                _start_ticket_work(ticket_obj, accepted_act, actor=request.user, verified_via_qr=True)
+                actor_user = request.user if request.user.is_authenticated else None
+                _start_ticket_work(ticket_obj, accepted_act, actor=actor_user, verified_via_qr=True)
             target_tech_id = technician_obj.id if technician_obj else accepted_act.technician_id
             request.session[f'ticket_pin_verified_{ticket_obj.id}_{target_tech_id}'] = True
             messages.success(
@@ -6251,6 +6302,7 @@ def static_otp_verification(request):
     return render(request, 'maintenance/static_otp.html', context)
 
 
+@login_required
 @require_GET
 def get_division_subdivisions(request):
     """AJAX endpoint to get subdivisions for a selected division"""
@@ -6272,6 +6324,7 @@ def get_division_subdivisions(request):
         return JsonResponse({'error': str(e), 'subdivisions': []}, status=400)
 
 
+@login_required
 @require_GET
 def get_subdivision_sections(request):
     """AJAX endpoint to get sections for a selected subdivision"""
@@ -6297,6 +6350,12 @@ def get_subdivision_sections(request):
 @require_POST
 def quick_create_division(request):
     """AJAX endpoint to quick-create a division from the searchable dropdown"""
+    if not (
+        checkUserPermission(request, 'can_add', '/backend/location/division/')
+        or checkUserPermission(request, 'can_add', '/backend/location/building/')
+        or checkUserPermission(request, 'can_update', '/backend/location/building/')
+    ):
+        return JsonResponse({'success': False, 'error': 'You do not have permission to create divisions.'}, status=403)
     name = request.POST.get('name', '').strip()
     if not name:
         return JsonResponse({'success': False, 'error': 'Division name is required.'}, status=400)
@@ -6350,6 +6409,12 @@ def quick_create_division(request):
 @require_POST
 def quick_create_subdivision(request):
     """AJAX endpoint to quick-create a subdivision under a division"""
+    if not (
+        checkUserPermission(request, 'can_add', '/backend/location/subdivision/')
+        or checkUserPermission(request, 'can_add', '/backend/location/building/')
+        or checkUserPermission(request, 'can_update', '/backend/location/building/')
+    ):
+        return JsonResponse({'success': False, 'error': 'You do not have permission to create subdivisions.'}, status=403)
     division_id = request.POST.get('division_id', '').strip()
     name = request.POST.get('name', '').strip()
 
@@ -6412,6 +6477,12 @@ def quick_create_subdivision(request):
 @require_POST
 def quick_create_section(request):
     """AJAX endpoint to quick-create a section under a subdivision"""
+    if not (
+        checkUserPermission(request, 'can_add', '/backend/location/section/')
+        or checkUserPermission(request, 'can_add', '/backend/location/building/')
+        or checkUserPermission(request, 'can_update', '/backend/location/building/')
+    ):
+        return JsonResponse({'success': False, 'error': 'You do not have permission to create sections.'}, status=403)
     subdivision_id = request.POST.get('subdivision_id', '').strip()
     name = request.POST.get('name', '').strip()
 

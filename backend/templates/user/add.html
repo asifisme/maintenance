@@ -1,123 +1,216 @@
 {% extends 'base.html' %}
+{% load static %}
+
 {% block title %}Add New User{% endblock %}
-{% block content %}
-    <section class="bg-[var(--bg-color)] text-[var(--text-color)] min-h-screen">
-        <div class="mt-5 overflow-hidden rounded-lg ">
-            <div class="p-4">
-                <form method="post" enctype="multipart/form-data" class="space-y-6">
-                    {% csrf_token %}
-                    <div class="grid gap-6 lg:grid-cols-[1fr_auto]">
-                        <!-- LEFT -->
-                        <div class="space-y-4">
-                            <!-- Full Name -->
-                            <div>
-                                {{ form.first_name.label_tag }}
-                                {{ form.first_name }}
-                                {% if form.first_name.errors %}
-                                    <p class="mt-1 text-sm text-red-600">{{ form.first_name.errors|striptags }}</p>
-                                {% endif %}
-                            </div>
-                            <!-- Email -->
-                            <div>
-                                {{ form.email.label_tag }}
-                                {{ form.email }}
-                                {% if form.email.errors %}<p class="mt-1 text-sm text-red-600">{{ form.email.errors|striptags }}</p>{% endif %}
-                            </div>
-                            <!-- Mobile -->
-                            <div>
-                                {{ form.phone.label_tag }}
-                                {{ form.phone }}
-                                {% if form.phone.errors %}<p class="mt-1 text-sm text-red-600">{{ form.phone.errors|striptags }}</p>{% endif %}
-                            </div>
-                            <!-- Gender (native select with chevron) -->
-                            <div class="relative">
-                                {{ form.gender.label_tag }}
-                                {{ form.gender }}
-                                {% if form.gender.errors %}<p class="mt-1 text-sm text-red-600">{{ form.gender.errors|striptags }}</p>{% endif %}
-                            </div>
-                            {% if form.non_field_errors %}
-                                <div class="rounded-md bg-red-50 p-3 text-sm text-red-600 border border-red-200">
-                                    {{ form.non_field_errors|striptags }}
-                                </div>
-                            {% endif %}
-                        </div>
-                        <!-- RIGHT: Image card inside the same form -->
-                        <div class="lg:pl-4">
-                            <div class="w-full lg:w-[400px] rounded-xl bg-white ring-1 ring-[var(--border-color)] shadow-lg p-4 sm:p-5">
-                                <h3 class="text-sm font-medium">Add User Image</h3>
-                                {% if form.instance.image %}
-                                    <p class="mt-2 text-xs text-[var(--text-light-color)]">
-                                        Current:
-                                        <a href="{{ form.instance.image.url }}"
-                                           target="_blank"
-                                           class="underline">{{ form.instance.image.name }}</a>
-                                    </p>
-                                {% endif %}
-                                <!-- Drop area -->
-                                <label for="{{ form.profile_image.id_for_label }}"
-                                       class="mt-3 grid h-48 place-items-center rounded-lg border-2 border-dashed border-[var(--border-color)] bg-[var(--bg-color)] hover:border-[var(--primary-color)]/60 transition cursor-pointer">
-                                    <div class="text-center">
-                                        <img id="photoPreview"
-                                             class="mx-auto h-24 w-24 rounded-full object-cover hidden"
-                                             alt="preview">
-                                        <svg id="photoPlaceholder"
-                                             class="mx-auto"
-                                             xmlns="http://www.w3.org/2000/svg"
-                                             width="48"
-                                             height="49"
-                                             viewBox="0 0 48 49"
-                                             fill="none">
-                                            <path d="M20.6 42.5H10C8.93913 42.5 7.92172 42.0786 7.17157 41.3284C6.42143 40.5783 6 39.5609 6 38.5V10.5C6 9.43913 6.42143 8.42172 7.17157 7.67157C7.92172 6.92143 8.93913 6.5 10 6.5H38C39.0609 6.5 40.0783 6.92143 40.8284 7.67157C41.5786 8.42172 42 9.43913 42 10.5V30.5L35.8 24.3C35.0474 23.5624 34.0341 23.1515 32.9802 23.1568C31.9264 23.162 30.9172 23.5829 30.172 24.328L12 42.5" stroke="#868686" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
-                                            <path d="M28 39.5L34 33.5M34 33.5L40 39.5M34 33.5V44.5" stroke="#868686" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
-                                            <path d="M18 22.5C20.2091 22.5 22 20.7091 22 18.5C22 16.2909 20.2091 14.5 18 14.5C15.7909 14.5 14 16.2909 14 18.5C14 20.7091 15.7909 22.5 18 22.5Z" stroke="#868686" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
-                                        </svg>
-                                    </div>
-                                    {{ form.profile_image }}
-                                </label>
-                                <!-- Upload button -->
-                                <label for="{{ form.profile_image.id_for_label }}"
-                                       class="mt-4 grid h-11 w-full place-items-center rounded-md bg-[var(--button-bg-color)] text-[var(--button-text-color)] text-sm font-medium cursor-pointer hover:opacity-95">
-                                    Upload
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-                    <!-- Actions -->
-                    <div class="pt-2 flex flex-wrap items-center gap-3">
-                        <button type="submit"
-                                class="h-11 w-[150px] px-5 rounded-md bg-[var(--button-bg-color)] text-[var(--button-text-color)] text-sm font-medium shadow-sm hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)]/30">
-                            Save User
-                        </button>
-                        <a href="javascript:history.back()"
-                           class="h-11 w-[150px] grid place-items-center rounded-md text-sm ring-1 ring-[var(--border-color)] bg-[var(--bg-color)]">
-                            Discard
-                        </a>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </main>
-</section>
+{% block page_title %}Add New User{% endblock %}
+
+{% block extra_head %}
+<link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+    body,
+    #mainContentWrapper {
+        background-color: #F2F2F2 !important;
+        font-family: 'Urbanist', Inter, system-ui, ui-sans-serif, sans-serif;
+    }
+
+    .usr-mono {
+        font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        letter-spacing: -0.02em;
+    }
+
+    .wizard-outer-frame {
+        width: 100%;
+        max-width: 597px;
+        margin: 0 auto;
+        border-radius: 12px;
+        padding: 14px 6px 6px 6px;
+        background-color: #FFFFFF;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        box-sizing: border-box;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    }
+
+    .wizard-inner-frame {
+        width: 100%;
+        border-radius: 6px;
+        padding: 14px 10px;
+        background-color: #F3F3F3;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        box-sizing: border-box;
+    }
+
+    .form-label {
+        display: block;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: #2B2823;
+        margin-bottom: 6px;
+    }
+
+    .btn-forest {
+        background-color: #0B7A44;
+        color: #FFFFFF;
+        font-size: 13.5px;
+        font-weight: 600;
+        padding: 10px 22px;
+        border-radius: 9px;
+        transition: background-color 0.15s ease;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        cursor: pointer;
+        border: none;
+    }
+    .btn-forest:hover {
+        background-color: #08683A;
+    }
+
+    .btn-secondary {
+        background-color: #FFFFFF;
+        color: #2B2823;
+        border: 1px solid #E5E5E4;
+        font-size: 13.5px;
+        font-weight: 600;
+        padding: 10px 20px;
+        border-radius: 9px;
+        transition: background-color 0.15s ease;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        cursor: pointer;
+    }
+    .btn-secondary:hover {
+        background-color: #F7F7F7;
+    }
+</style>
 {% endblock %}
-{% block extra_js %}
-    <script>
-  // inline preview for profile image
-  (function () {
-    const input = document.getElementById("{{ form.profile_image.id_for_label }}");
-    const img   = document.getElementById("photoPreview");
-    const ph    = document.getElementById("photoPlaceholder");
-    if (!input) return;
 
-    input.addEventListener('change', () => {
-      const [file] = input.files || [];
-      if (!file) return;
-      const url = URL.createObjectURL(file);
-      img.src = url;
-      img.classList.remove('hidden');
-      ph.classList.add('hidden');
-    });
-  })();
+{% block breadcrumb %}
+    <svg class="w-3.5 h-3.5 text-[#9E9D9B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+    </svg>
+    <a href="{% url 'backend:user_list' %}" class="px-3 py-1 rounded-[6px] bg-[#EAEAE8] text-[#5C5B59] font-medium hover:bg-[#E0E0DF] transition-colors shrink-0">
+        User Management
+    </a>
+    <svg class="w-3.5 h-3.5 text-[#9E9D9B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+    </svg>
+    <span class="px-3 py-1 rounded-[6px] bg-[#EAEAE8] text-[#2B2823] font-medium shrink-0">
+        Add User
+    </span>
+{% endblock %}
 
-  
-    </script>
+{% block main_class %}w-full px-[15px] py-4 flex-1{% endblock %}
+
+{% block page_header %}
+<div class="w-full pt-1 pb-4">
+    <h1 class="usr-mono text-[24px] font-medium text-[#2B2823] leading-tight">User Management</h1>
+    <p class="text-[13.5px] text-[#716F6C] mt-1">Create a new system user account and configure credentials.</p>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="w-full pb-16">
+    <div class="wizard-outer-frame">
+        <div class="px-2 pt-0.5 flex items-center justify-between">
+            <h2 class="text-[18px] font-bold text-[#2B2823] tracking-tight">Add New User</h2>
+        </div>
+
+        <div class="wizard-inner-frame">
+            <form method="post" action="{% url 'backend:user_add' %}" class="space-y-4">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="rounded-[10px] bg-red-50 p-3 text-[13px] text-red-600 border border-red-200">
+                        {{ form.non_field_errors|striptags }}
+                    </div>
+                {% endif %}
+
+                <!-- Row 1: First Name & Last Name -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="first_name" class="form-label">First Name <span class="text-[#D93025]">*</span></label>
+                        {{ form.first_name }}
+                        {% if form.first_name.errors %}
+                            <p class="mt-1 text-xs text-red-600">{{ form.first_name.errors|striptags }}</p>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <label for="last_name" class="form-label">Last Name</label>
+                        {{ form.last_name }}
+                        {% if form.last_name.errors %}
+                            <p class="mt-1 text-xs text-red-600">{{ form.last_name.errors|striptags }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Row 2: Email & Username -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="email" class="form-label">Email Address <span class="text-[#D93025]">*</span></label>
+                        {{ form.email }}
+                        {% if form.email.errors %}
+                            <p class="mt-1 text-xs text-red-600">{{ form.email.errors|striptags }}</p>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <label for="username" class="form-label">Username <span class="text-[12px] font-normal text-[#716F6C]">(Optional)</span></label>
+                        {{ form.username }}
+                        {% if form.username.errors %}
+                            <p class="mt-1 text-xs text-red-600">{{ form.username.errors|striptags }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Row 3: Phone & Password -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="phone" class="form-label">Phone Number</label>
+                        {{ form.phone }}
+                        {% if form.phone.errors %}
+                            <p class="mt-1 text-xs text-red-600">{{ form.phone.errors|striptags }}</p>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <label for="password" class="form-label">Password <span class="text-[#D93025]">*</span></label>
+                        <div class="relative">
+                            {{ form.password }}
+                            <button type="button"
+                                    onclick="const p=document.getElementById('password'); p.type = p.type === 'password' ? 'text' : 'password';"
+                                    class="absolute right-3 top-1/2 -translate-y-1/2 text-[#716F6C] hover:text-[#2B2823] text-xs font-medium">
+                                Show
+                            </button>
+                        </div>
+                        {% if form.password.errors %}
+                            <p class="mt-1 text-xs text-red-600">{{ form.password.errors|striptags }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Active Status -->
+                <div class="pt-1">
+                    <label class="inline-flex items-center gap-2.5 text-[13.5px] font-medium text-[#2B2823] cursor-pointer">
+                        <input type="checkbox"
+                               name="is_active"
+                               {% if form.is_active.value != False %}checked{% endif %}
+                               class="w-4 h-4 rounded border-[#CFCED0] text-[#0B7A44] focus:ring-[#0B7A44]">
+                        <span>Active user account</span>
+                    </label>
+                </div>
+
+                <!-- Footer Actions -->
+                <div class="pt-4 border-t border-[#EAEAE9] flex items-center justify-between">
+                    <a href="{% url 'backend:user_list' %}" class="btn-secondary">Cancel</a>
+                    <button type="submit" class="btn-forest px-7">Save User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 {% endblock %}

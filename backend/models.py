@@ -38,7 +38,7 @@ class WebImages(models.Model):
     def get_image_url(self):
         if not self.unique_key:
             return None
-        path = reverse('site:serve_optimized_image', kwargs={'unique_key': self.unique_key})
+        path = reverse('backend:serve_optimized_image', kwargs={'unique_key': self.unique_key})
         return path
 
     class Meta:
@@ -72,7 +72,7 @@ class WebImages(models.Model):
 
 
 def default_expiry():
-    return datetime.now() + timedelta(minutes=5)
+    return timezone.now() + timedelta(minutes=5)
 
 
 class PasswordResetCode(models.Model):

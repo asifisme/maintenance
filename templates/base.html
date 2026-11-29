@@ -7,16 +7,16 @@
               content="width=device-width,initial-scale=1,shrink-to-fit=no" />
         <meta http-equiv="X-UA-Compatible" content="IE=edge" />
         <meta name="description"
-              content="{% block meta_description %}{{ site_setting.site_title|default:'' }} - Modern HR and Vehicle Management System{% endblock %}" />
+              content="{% block meta_description %}{{ site_setting.site_title|default:'Digital Product Passport & Maintenance System' }} - Government Building & Equipment Maintenance Management{% endblock %}" />
         <meta name="keywords"
-              content="{% block meta_keywords %}HR management, vehicle management, employee tracking{% endblock %}" />
+              content="{% block meta_keywords %}building maintenance, digital product passport, equipment tracking, work orders{% endblock %}" />
         <meta name="author" content="{{ site_setting.site_title|default:'' }}" />
         <!-- Open Graph / Facebook -->
         <meta property="og:type" content="website" />
         <meta property="og:title"
               content="{% block og_title %}{{ site_setting.site_title|default:'' }}{% endblock %}" />
         <meta property="og:description"
-              content="{% block og_description %}Modern HR and Vehicle Management System{% endblock %}" />
+              content="{% block og_description %}Digital Product Passport & Maintenance System{% endblock %}" />
         <!-- Twitter -->
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title"
@@ -931,11 +931,76 @@
                 if (e.key === 'Escape') closeAllCustomDropdowns();
             });
 
+            function initListSearchEnhancer() {
+                document.querySelectorAll('form[method="get"], form[method="GET"]').forEach((form) => {
+                    const input = form.querySelector('input[name="search"]');
+                    if (!input || input.type === 'hidden' || input.dataset.searchEnhanced === '1') return;
+                    input.dataset.searchEnhanced = '1';
+
+                    const initialVal = input.value;
+                    let debounceTimer = null;
+
+                    // Make leading search icon clickable if present
+                    const leadIcon = form.querySelector('svg');
+                    if (leadIcon && !leadIcon.closest('button, a')) {
+                        leadIcon.style.cursor = 'pointer';
+                        leadIcon.setAttribute('title', 'Search');
+                        leadIcon.addEventListener('click', () => form.submit());
+                    }
+
+                    // Append clear (×) button when query is present + subtle Search button
+                    const box = input.parentElement === form ? form : input.parentElement;
+                    if (box && getComputedStyle(box).display.includes('flex')) {
+                        const clearBtn = document.createElement('button');
+                        clearBtn.type = 'button';
+                        clearBtn.title = 'Clear search';
+                        clearBtn.setAttribute('aria-label', 'Clear search');
+                        clearBtn.className = 'shrink-0 text-[#9D9C9A] hover:text-[#2B2823] transition-colors p-0.5 ' + (input.value ? '' : 'hidden');
+                        clearBtn.innerHTML = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+                        clearBtn.addEventListener('click', (e) => {
+                            e.preventDefault();
+                            clearTimeout(debounceTimer);
+                            input.value = '';
+                            clearBtn.classList.add('hidden');
+                            if (initialVal) {
+                                form.submit();
+                            } else {
+                                input.focus();
+                            }
+                        });
+
+                        const submitBtn = document.createElement('button');
+                        submitBtn.type = 'submit';
+                        submitBtn.title = 'Search';
+                        submitBtn.setAttribute('aria-label', 'Search');
+                        submitBtn.className = 'shrink-0 px-2 py-0.5 rounded-[5px] bg-[#F2F2F0] hover:bg-[#E5E5E2] text-[#4A4947] text-[11.5px] font-semibold leading-tight transition-colors cursor-pointer';
+                        submitBtn.textContent = 'Search';
+
+                        box.appendChild(clearBtn);
+                        box.appendChild(submitBtn);
+
+                        input.addEventListener('input', () => {
+                            clearBtn.classList.toggle('hidden', !input.value);
+                            clearTimeout(debounceTimer);
+                            debounceTimer = setTimeout(() => {
+                                if (input.value.trim() !== initialVal.trim()) {
+                                    form.submit();
+                                }
+                            }, 550);
+                        });
+                    }
+                });
+            }
+
             // Auto-run on DOM ready
             if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', initCustomDropdowns);
+                document.addEventListener('DOMContentLoaded', () => {
+                    initCustomDropdowns();
+                    initListSearchEnhancer();
+                });
             } else {
                 initCustomDropdowns();
+                initListSearchEnhancer();
             }
         })();
         </script>

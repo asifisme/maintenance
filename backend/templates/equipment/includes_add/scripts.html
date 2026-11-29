@@ -261,47 +261,75 @@
 
     // Brand Dropdown
     function initBrandDropdown() {
+        const wrap = document.getElementById('brandWrap');
         const input = document.getElementById('brandInput');
         const clearBtn = document.getElementById('btnClearBrand');
         const menu = document.getElementById('brandDropdownMenu');
         const list = document.getElementById('brandListContainer');
 
+        function confirmBrand(val) {
+            input.value = val;
+            clearBtn.classList.toggle('hidden', !val);
+            menu.classList.add('hidden');
+            input.classList.remove('input-error');
+            document.getElementById('err_brand').classList.add('hidden');
+        }
+
         function renderList(query = '') {
             list.innerHTML = '';
-            const q = query.trim().toLowerCase();
+            const trimmed = query.trim();
+            const q = trimmed.toLowerCase();
             const matches = BRANDS.filter(b => b.toLowerCase().includes(q));
+            const exactMatch = BRANDS.some(b => b.toLowerCase() === q);
 
-            if (matches.length > 0) {
-                matches.forEach(b => {
-                    const item = document.createElement('div');
-                    item.className = 'px-3 py-2 rounded-lg text-sm font-medium text-[#2B2823] hover:bg-[#F2F2F2] cursor-pointer transition-colors';
-                    item.textContent = b;
-                    item.onclick = () => {
-                        input.value = b;
-                        clearBtn.classList.remove('hidden');
-                        menu.classList.add('hidden');
-                        input.classList.remove('input-error');
-                        document.getElementById('err_brand').classList.add('hidden');
-                    };
-                    list.appendChild(item);
-                });
-            } else {
-                const empty = document.createElement('div');
-                empty.className = 'px-3 py-2 text-xs text-[#969491] text-center';
-                empty.textContent = `Use new brand: "${query.trim()}"`;
-                list.appendChild(empty);
+            matches.forEach(b => {
+                const item = document.createElement('div');
+                item.className = 'px-3 py-2 rounded-lg text-sm font-medium text-[#2B2823] hover:bg-[#F2F2F2] cursor-pointer transition-colors';
+                item.textContent = b;
+                item.onclick = () => confirmBrand(b);
+                list.appendChild(item);
+            });
+
+            if (trimmed && !exactMatch) {
+                const useNewBtn = document.createElement('button');
+                useNewBtn.type = 'button';
+                useNewBtn.className = 'w-full px-3 py-2 rounded-lg text-xs font-semibold bg-[#E7F6EC] text-[#0B7A44] hover:bg-[#D4EEDB] cursor-pointer transition-colors flex items-center justify-center gap-1.5';
+                useNewBtn.textContent = `+ Use new brand "${trimmed}"`;
+                useNewBtn.onclick = (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    confirmBrand(trimmed);
+                };
+                list.appendChild(useNewBtn);
             }
         }
 
         input.addEventListener('focus', () => {
             renderList(input.value);
-            menu.classList.remove('hidden');
+            if (list.children.length > 0) {
+                menu.classList.remove('hidden');
+            }
         });
 
         input.addEventListener('input', () => {
             clearBtn.classList.toggle('hidden', !input.value.trim());
             renderList(input.value);
-            menu.classList.remove('hidden');
+            menu.classList.toggle('hidden', list.children.length === 0);
+        });
+
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' || e.key === 'Tab') {
+                menu.classList.add('hidden');
+            } else if (e.key === 'Enter' && !menu.classList.contains('hidden')) {
+                e.preventDefault();
+                const trimmed = input.value.trim();
+                const firstMatch = BRANDS.find(b => b.toLowerCase() === trimmed.toLowerCase());
+                if (firstMatch) {
+                    confirmBrand(firstMatch);
+                } else if (trimmed) {
+                    confirmBrand(trimmed);
+                }
+            }
         });
 
         clearBtn.addEventListener('click', (e) => {
@@ -312,7 +340,13 @@
         });
 
         document.addEventListener('click', (e) => {
-            if (!document.getElementById('brandWrap').contains(e.target)) {
+            if (wrap && !wrap.contains(e.target)) {
+                menu.classList.add('hidden');
+            }
+        });
+
+        document.addEventListener('focusin', (e) => {
+            if (wrap && !wrap.contains(e.target)) {
                 menu.classList.add('hidden');
             }
         });

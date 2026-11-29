@@ -39,8 +39,9 @@
 
     .detail-row {
         display: flex;
+        flex-wrap: wrap;
         align-items: flex-start;
-        gap: 10px;
+        gap: 6px 10px;
         padding: 11px 0;
         border-bottom: 1px solid #F2F2F2;
     }
@@ -52,7 +53,7 @@
         padding-bottom: 2px;
     }
     .detail-label {
-        width: 122px;
+        width: 114px;
         flex-shrink: 0;
         display: inline-flex;
         align-items: flex-start;
@@ -70,13 +71,14 @@
         color: #B4B3B1;
     }
     .detail-value {
-        flex: 1;
+        flex: 1 1 120px;
         min-width: 0;
         font-size: 13.5px;
         font-weight: 500;
         color: #2B2823;
         line-height: 1.4;
-        word-break: break-word;
+        overflow-wrap: break-word;
+        word-break: normal;
     }
 
     .filter-select-pill {
@@ -264,7 +266,7 @@
             </div>
 
             <div class="figma-card-inner flex-1">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-7">
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-x-6">
                     <!-- Column 1 -->
                     <div>
                         <div class="detail-row">
@@ -448,7 +450,7 @@
                         </div>
                         <div class="pl-5">
                             <div class="text-[12px] font-medium text-[#9D9C9A]">Assigned Skills</div>
-                            <div class="text-[16px] font-semibold text-[#2B2823] mt-0.5">{{ skills_list|length }}</div>
+                            <div class="text-[16px] font-semibold text-[#2B2823] mt-0.5">{{ skills_count }}</div>
                         </div>
                     </div>
                 </div>

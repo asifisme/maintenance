@@ -57,24 +57,24 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'mantainance_db',
-        'USER': 'root',
-        'PASSWORD': 'admin',  
-        'HOST': 'localhost',
-        'PORT': '3306', 
-        
-    }
-}
-
 # DATABASES = {
 #     'default': {
-#         'ENGINE': 'django.db.backends.sqlite3',
-#         'NAME': BASE_DIR / 'db.sqlite3',
+#         'ENGINE': 'django.db.backends.mysql',
+#         'NAME': 'mantainance_db',
+#         'USER': 'root',
+#         'PASSWORD': 'admin',  
+#         'HOST': 'localhost',
+#         'PORT': '3306', 
+        
 #     }
 # }
+
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
+    }
+}
 
 LOGIN_URL = '/login/'
 AUTH_PASSWORD_VALIDATORS = [
@@ -95,7 +95,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = config('TIME_ZONE', default='Asia/Dhaka')
 
 USE_I18N = True
 
