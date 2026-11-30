@@ -152,7 +152,7 @@ class UserMenuPermission(models.Model):
 
 
 class SiteSettings(models.Model):
-    site_title = models.CharField(max_length=255, default="Demo HRMS")
+    site_title = models.CharField(max_length=255, default="Building Management System")
     logo = models.ImageField(upload_to='settings/logo/', blank=True, null=True)
     favicon = models.ImageField(upload_to='settings/favicon/', blank=True, null=True)
 

@@ -266,7 +266,6 @@
     #mainContentWrapper {
         transition: padding-left 260ms cubic-bezier(0.4, 0, 0.2, 1);
     }
-    #sidebar .sidebar-brand-text,
     #sidebar .sidebar-label,
     #sidebar .sidebar-user-meta,
     #sidebar .sidebar-user-dots {
@@ -275,6 +274,21 @@
         opacity: 1;
         overflow: hidden;
         white-space: nowrap;
+    }
+    #sidebar .sidebar-brand-text {
+        display: block;
+        max-width: 168px;
+        opacity: 1;
+        overflow: hidden;
+        white-space: normal;
+        overflow-wrap: break-word;
+        word-break: normal;
+        transition: opacity 180ms ease, max-width 260ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    @media (max-width: 639px) {
+        #sidebar .sidebar-brand-text {
+            max-width: 158px;
+        }
     }
     #sidebar .sidebar-search-box,
     #sidebar .sidebar-nav-item {
@@ -296,6 +310,7 @@
         body.sidebar-collapsed #sidebar .sidebar-user-dots {
             opacity: 0;
             max-width: 0;
+            white-space: nowrap;
             margin: 0 !important;
             padding: 0 !important;
             pointer-events: none;
@@ -393,11 +408,11 @@
     <div class="sidebar-header-row flex items-center justify-between px-4 pt-5 pb-4 shrink-0">
         <a href="{% url 'backend:dash_board' %}"
            class="flex items-center gap-3 min-w-0 group"
-           title="{{ site_setting.site_title|default:'Building Management' }}">
+           title="{{ site_setting.site_title|default:'Building Management System' }}">
             <div class="sidebar-brand-icon flex items-center justify-center shrink-0 overflow-hidden">
                 {% if site_setting.logo %}
                     <img src="{% url 'backend:serve_optimized_image' 'no_image' %}?width=120&quality=100&image_path=logo"
-                         alt="{{ site_setting.site_title|default:'Building Management' }}"
+                         alt="{{ site_setting.site_title|default:'Building Management System' }}"
                          class="w-7 h-7 object-contain">
                 {% else %}
                     <!-- Orange Building Emblem -->
@@ -407,12 +422,8 @@
                     </svg>
                 {% endif %}
             </div>
-            <span class="sidebar-brand-text sidebar-mono text-[15px] font-medium leading-[1.25] text-[#3B3A38] group-hover:text-[#1F1E1D] transition-colors">
-                {% if site_setting.site_title and site_setting.site_title != 'Demo HRMS' %}
-                    {{ site_setting.site_title }}
-                {% else %}
-                    Building<br>Management
-                {% endif %}
+            <span class="sidebar-brand-text sidebar-mono text-[13.5px] sm:text-[14px] font-medium leading-[1.28] text-[#3B3A38] group-hover:text-[#1F1E1D] transition-colors">
+                {{ site_setting.site_title|default:'Building Management System' }}
             </span>
         </a>
 
