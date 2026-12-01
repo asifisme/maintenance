@@ -9,9 +9,20 @@
     let isBuildingAssigned = false;
     let selectedStatus = 'active';
 
+    function flushPendingEqComponentInput() {
+        const pendingInp = document.getElementById('newEqComponentInput');
+        const pendingDesc = document.getElementById('newEqComponentDescInput');
+        if (pendingInp && pendingInp.value.trim()) {
+            addEquipmentChecklistRow(pendingInp.value.trim(), pendingDesc ? pendingDesc.value.trim() : '', '', false);
+            pendingInp.value = '';
+            if (pendingDesc) pendingDesc.value = '';
+        }
+    }
+
     // Step Switching
     function switchStep(targetStep) {
         if (targetStep === currentStep) return;
+        flushPendingEqComponentInput();
 
         // Validation gate: cannot jump forward without valid prior steps
         if (targetStep > currentStep) {
@@ -27,6 +38,7 @@
     }
 
     function goToStep(targetStep) {
+        flushPendingEqComponentInput();
         if (targetStep === 2) {
             if (!validateStep1()) return;
         } else if (targetStep === 3) {
@@ -194,6 +206,7 @@
             input.classList.remove('input-error');
             document.getElementById('err_type').classList.add('hidden');
             renderDynamicFields(t);
+            applyTypeDefaultChecklist(t);
         }
 
         input.addEventListener('focus', () => {
@@ -209,6 +222,7 @@
                 selectedType = null;
                 hiddenId.value = '';
                 renderDynamicFields(null);
+                applyTypeDefaultChecklist(null);
             }
             renderList(input.value);
             menu.classList.remove('hidden');
@@ -221,6 +235,7 @@
             hiddenId.value = '';
             clearBtn.classList.add('hidden');
             renderDynamicFields(null);
+            applyTypeDefaultChecklist(null);
             renderList('');
             input.focus();
         });
@@ -242,7 +257,13 @@
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
-                    const newTypeObj = { id: data.id, name: data.name, fields: [] };
+                    const newTypeObj = {
+                        id: data.id,
+                        name: data.name,
+                        fields: data.fields || [],
+                        default_checklist: data.default_checklist || [],
+                        presets: data.presets || [],
+                    };
                     EQUIPMENT_TYPES.push(newTypeObj);
                     selectType(newTypeObj);
                 } else {
@@ -352,24 +373,187 @@
         });
     }
 
-    // Next Service Date Auto-Calculation
+    // Equipment Components Checklist Builder
+    function getChecklistValuesLower() {
+        const vals = new Set();
+        document.querySelectorAll('#eqComponentsChecklistContainer input[name="component_checklist"]').forEach(inp => {
+            const v = inp.value.trim().toLowerCase();
+            if (v) vals.add(v);
+        });
+        return vals;
+    }
+
+    function syncEquipmentChecklistUI() {
+        const container = document.getElementById('eqComponentsChecklistContainer');
+        const emptyHint = document.getElementById('eqChecklistEmptyHint');
+        const countBadge = document.getElementById('eqChecklistCountBadge');
+        if (!container) return;
+
+        const rows = container.querySelectorAll('.eq-checklist-row');
+        rows.forEach((row, idx) => {
+            const numEl = row.querySelector('.eq-checklist-num');
+            if (numEl) numEl.textContent = String(idx + 1);
+        });
+        if (countBadge) countBadge.textContent = String(rows.length);
+        if (emptyHint) emptyHint.classList.toggle('hidden', rows.length > 0);
+    }
+
+    function addEquipmentChecklistRow(nameVal = '', descVal = '', idVal = '', fromType = false) {
+        const container = document.getElementById('eqComponentsChecklistContainer');
+        if (!container) return false;
+        const cleanName = (nameVal || '').trim();
+        const cleanDesc = (descVal || '').trim();
+        if (!cleanName) return false;
+
+        if (getChecklistValuesLower().has(cleanName.toLowerCase())) {
+            return false;
+        }
+
+        const row = document.createElement('div');
+        row.className = 'eq-checklist-row flex items-center gap-2 bg-white rounded-[10px] border border-[#EAEAE9] px-2.5 py-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]';
+        row.dataset.fromType = fromType ? '1' : '0';
+
+        const numSpan = document.createElement('span');
+        numSpan.className = 'eq-checklist-num w-6 h-6 rounded-full bg-[#E7F6EC] text-[#0B7A44] text-[11.5px] font-semibold flex items-center justify-center shrink-0';
+
+        const hidId = document.createElement('input');
+        hidId.type = 'hidden';
+        hidId.name = 'component_checklist_ids';
+        hidId.value = idVal ? String(idVal) : '';
+
+        const textInp = document.createElement('input');
+        textInp.type = 'text';
+        textInp.name = 'component_checklist';
+        textInp.value = cleanName;
+        textInp.placeholder = 'Checklist title';
+        textInp.className = 'flex-1 min-w-0 border-0 outline-none bg-transparent text-[13.5px] font-semibold text-[#2B2823] px-1 py-1';
+
+        const descInp = document.createElement('input');
+        descInp.type = 'text';
+        descInp.name = 'component_checklist_descriptions';
+        descInp.value = cleanDesc;
+        descInp.placeholder = 'Description';
+        descInp.className = 'flex-[1.2] min-w-0 border-0 border-l border-[#EAEAE9] outline-none bg-transparent text-[13px] font-normal text-[#5C5B59] pl-2.5 pr-1 py-1';
+
+        textInp.addEventListener('input', () => {
+            row.dataset.fromType = '0';
+        });
+        descInp.addEventListener('input', () => {
+            row.dataset.fromType = '0';
+        });
+        textInp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                descInp.focus();
+            }
+        });
+        descInp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                document.getElementById('newEqComponentInput')?.focus();
+            }
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.title = 'Remove item';
+        delBtn.className = 'w-7 h-7 rounded-[7px] text-[#9D9C9A] hover:text-[#D93025] hover:bg-[#FEE2E2] flex items-center justify-center shrink-0 transition-colors cursor-pointer';
+        delBtn.innerHTML = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+        delBtn.addEventListener('click', () => {
+            row.remove();
+            syncEquipmentChecklistUI();
+        });
+
+        row.appendChild(numSpan);
+        row.appendChild(hidId);
+        row.appendChild(textInp);
+        row.appendChild(descInp);
+        row.appendChild(delBtn);
+        container.appendChild(row);
+        syncEquipmentChecklistUI();
+        return true;
+    }
+
+    function applyTypeDefaultChecklist(typeObj) {
+        const container = document.getElementById('eqComponentsChecklistContainer');
+        if (container) {
+            container.querySelectorAll('.eq-checklist-row[data-from-type="1"]').forEach(r => r.remove());
+        }
+        const defaults = (typeObj && Array.isArray(typeObj.default_checklist)) ? typeObj.default_checklist : [];
+        defaults.forEach(dc => {
+            if (dc && dc.name) {
+                addEquipmentChecklistRow(dc.name, dc.description || '', '', true);
+            }
+        });
+        syncEquipmentChecklistUI();
+    }
+
+    function renderPresetSuggestions() {}
+
+    function initEquipmentChecklist() {
+        const inp = document.getElementById('newEqComponentInput');
+        const descInp = document.getElementById('newEqComponentDescInput');
+        const addBtn = document.getElementById('btnAddEqComponent');
+        if (!inp || !addBtn) return;
+
+        function handleAdd() {
+            const val = inp.value.trim();
+            const dVal = descInp ? descInp.value.trim() : '';
+            if (!val) {
+                inp.focus();
+                return;
+            }
+            addEquipmentChecklistRow(val, dVal, '', false);
+            inp.value = '';
+            if (descInp) descInp.value = '';
+            inp.focus();
+        }
+
+        addBtn.addEventListener('click', handleAdd);
+        inp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (descInp && !descInp.value.trim()) {
+                    descInp.focus();
+                } else {
+                    handleAdd();
+                }
+            }
+        });
+        if (descInp) {
+            descInp.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAdd();
+                }
+            });
+        }
+    }
+
+    // Next Service Date Auto-Calculation (from Last Services Date or Installation Date + Cycle)
     function initMaintenanceCalculation() {
         const daysInput = document.getElementById('maintenance_period_days');
         const unitSelect = document.getElementById('frequency_unit');
+        const installDateInput = document.getElementById('installment_date');
         const lastDateInput = document.getElementById('last_maintenance_date');
         const nextDateInput = document.getElementById('next_service_due');
 
         function recalcNextDate() {
-            if (!lastDateInput.value) return;
+            const baseStr = (lastDateInput && lastDateInput.value) || (installDateInput && installDateInput.value) || '';
+            if (!baseStr) return;
             const val = parseInt(daysInput.value) || 0;
             if (val <= 0) return;
 
-            const unit = unitSelect.value;
-            const d = new Date(lastDateInput.value);
+            const parts = baseStr.split('-').map(Number);
+            if (parts.length !== 3 || parts.some(isNaN)) return;
+            const d = new Date(parts[0], parts[1] - 1, parts[2]);
             if (isNaN(d.getTime())) return;
 
+            const unit = unitSelect.value;
             if (unit === 'Days') {
                 d.setDate(d.getDate() + val);
+            } else if (unit === 'Weeks') {
+                d.setDate(d.getDate() + val * 7);
             } else if (unit === 'Months') {
                 d.setMonth(d.getMonth() + val);
             } else if (unit === 'Years') {
@@ -381,9 +565,10 @@
             nextDateInput.value = `${yyyy}-${mm}-${dd}`;
         }
 
-        lastDateInput.addEventListener('change', recalcNextDate);
-        daysInput.addEventListener('input', recalcNextDate);
-        unitSelect.addEventListener('change', recalcNextDate);
+        if (installDateInput) installDateInput.addEventListener('change', recalcNextDate);
+        if (lastDateInput) lastDateInput.addEventListener('change', recalcNextDate);
+        if (daysInput) daysInput.addEventListener('input', recalcNextDate);
+        if (unitSelect) unitSelect.addEventListener('change', recalcNextDate);
     }
 
     // Validation Functions
@@ -567,6 +752,36 @@
             dynReview.classList.add('hidden');
         }
 
+        // Card 1B: Components Checklist Review
+        const revCompList = document.getElementById('rev_components_list');
+        const revCompEmpty = document.getElementById('rev_components_empty');
+        const revCompCount = document.getElementById('rev_components_count');
+        if (revCompList && revCompEmpty && revCompCount) {
+            revCompList.innerHTML = '';
+            const compItems = [];
+            document.querySelectorAll('#eqComponentsChecklistContainer .eq-checklist-row').forEach(r => {
+                const nameInp = r.querySelector('input[name="component_checklist"]');
+                const descInp = r.querySelector('input[name="component_checklist_descriptions"]');
+                const v = nameInp ? nameInp.value.trim() : '';
+                const d = descInp ? descInp.value.trim() : '';
+                if (v) compItems.push({ name: v, desc: d });
+            });
+            revCompCount.textContent = String(compItems.length);
+            if (compItems.length > 0) {
+                compItems.forEach((item, i) => {
+                    const pill = document.createElement('span');
+                    pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-medium bg-[#F5F5F4] text-[#2B2823] border border-[#E5E5E3]';
+                    pill.textContent = item.desc ? `${i + 1}. ${item.name} — ${item.desc}` : `${i + 1}. ${item.name}`;
+                    revCompList.appendChild(pill);
+                });
+                revCompList.classList.remove('hidden');
+                revCompEmpty.classList.add('hidden');
+            } else {
+                revCompList.classList.add('hidden');
+                revCompEmpty.classList.remove('hidden');
+            }
+        }
+
         // Card 2: Location & Assignment
         const assignedSec = document.getElementById('rev_location_assigned');
         const unassignedSec = document.getElementById('rev_location_unassigned');
@@ -584,6 +799,13 @@
             document.getElementById('rev_org').textContent = (bObj && bObj.org_subdivision) ? bObj.org_subdivision : '—';
             document.getElementById('rev_floor').textContent = document.getElementById('floor_location').value || '—';
             document.getElementById('rev_room').textContent = document.getElementById('room_location').value || '—';
+
+            const techSelect = document.getElementById('assignedTechnicianSelect');
+            const revTechEl = document.getElementById('rev_technician');
+            if (revTechEl && techSelect) {
+                const opt = techSelect.options[techSelect.selectedIndex];
+                revTechEl.textContent = (techSelect.value && opt) ? opt.text.trim() : 'Not assigned (optional)';
+            }
 
             // Card 3: Installation & Maintenance
             document.getElementById('rev_installment_date').textContent = document.getElementById('installment_date').value || '—';
@@ -612,6 +834,7 @@
 
         form.addEventListener('submit', (e) => {
             e.preventDefault();
+            flushPendingEqComponentInput();
             if (!validateStep1()) {
                 switchStep(1);
                 return;
@@ -668,6 +891,8 @@
             document.getElementById('hiddenCustomFields').value = '{}';
             document.getElementById('hiddenAssignToBuilding').value = 'false';
             document.getElementById('hiddenStatus').value = 'active';
+            const techSelectReset = document.getElementById('assignedTechnicianSelect');
+            if (techSelectReset) techSelectReset.value = '';
             document.getElementById('btnClearType').classList.add('hidden');
             document.getElementById('btnClearBrand').classList.add('hidden');
             document.getElementById('buildingToggleTrack').classList.remove('is-on');
@@ -677,6 +902,8 @@
                 el.classList.toggle('is-selected', idx === 0);
             });
             renderDynamicFields(null);
+            document.querySelectorAll('#eqComponentsChecklistContainer .eq-checklist-row').forEach(r => r.remove());
+            syncEquipmentChecklistUI();
             switchStep(1);
         });
     }
@@ -685,6 +912,7 @@
     document.addEventListener('DOMContentLoaded', () => {
         initTypeDropdown();
         initBrandDropdown();
+        initEquipmentChecklist();
         initMaintenanceCalculation();
         initFormSubmit();
 
@@ -702,11 +930,22 @@
                 document.getElementById('typeSearchInput').value = preType.name;
                 document.getElementById('btnClearType').classList.remove('hidden');
                 renderDynamicFields(preType);
+                {% if not is_edit %}
+                    applyTypeDefaultChecklist(preType);
+                {% else %}
+                    renderPresetSuggestions(preType);
+                {% endif %}
             }
         {% endif %}
 
-        // Edit mode pre-population (brand clear btn, status pill, dynamic custom fields)
+        // Edit mode pre-population (brand clear btn, status pill, dynamic custom fields, components checklist)
         {% if is_edit %}
+            const existingComponents = {{ existing_components_json|default:'[]'|safe }};
+            if (Array.isArray(existingComponents)) {
+                existingComponents.forEach(c => {
+                    if (c && c.name) addEquipmentChecklistRow(c.name, c.description || '', c.id, Boolean(c.is_type_default));
+                });
+            }
             const brandVal = document.getElementById('brandInput').value;
             if (brandVal) {
                 document.getElementById('btnClearBrand').classList.remove('hidden');

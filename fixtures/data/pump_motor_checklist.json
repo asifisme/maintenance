@@ -1,0 +1,352 @@
+[
+    {
+        "model": "backend.equipmenttype",
+        "pk": 232,
+        "fields": {
+            "name": "Pump Motor",
+            "description": "পাম্প-মটর সার্ভিসিং ও রক্ষণাবেক্ষণ",
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:40:00Z",
+            "updated_at": "2026-12-01T15:40:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 236,
+        "fields": {
+            "equipment_type": 232,
+            "title": "পাম্প হাউজ পরিচ্ছন্নতা (দৈনিক)",
+            "description": "পাম্প হাউজ এবং এর পরিবেশ পরিষ্কার আছে কি না?",
+            "order": 1,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:40:00Z",
+            "updated_at": "2026-12-01T15:40:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 237,
+        "fields": {
+            "equipment_type": 232,
+            "title": "বৈদ্যুতিক ভোল্টেজ ও সংযোগ (দৈনিক)",
+            "description": "বৈদ্যুতিক ভোল্টেজ এবং সংযোগসমূহ ঠিক আছে কি না?",
+            "order": 2,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:40:00Z",
+            "updated_at": "2026-12-01T15:40:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 238,
+        "fields": {
+            "equipment_type": 232,
+            "title": "অটো-কন্ট্রোলার পরীক্ষা (দৈনিক)",
+            "description": "অটো-কন্ট্রোলার ঠিক আছে কি না?",
+            "order": 3,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:40:00Z",
+            "updated_at": "2026-12-01T15:40:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 239,
+        "fields": {
+            "equipment_type": 232,
+            "title": "রানিং কারেন্ট পরীক্ষা (দৈনিক)",
+            "description": "রানিং কারেন্ট রেটিং কারেন্টের সাথে সামঞ্জস্য কি না?",
+            "order": 4,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:40:00Z",
+            "updated_at": "2026-12-01T15:40:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 240,
+        "fields": {
+            "equipment_type": 232,
+            "title": "মোটর ও বেয়ারিং তাপমাত্রা (দৈনিক)",
+            "description": "রানিং অবস্থায় মোটর ও বেয়ারিংয়ের তাপমাত্রা স্বাভাবিক সীমার মধ্যে আছে কি না?",
+            "order": 5,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:40:00Z",
+            "updated_at": "2026-12-01T15:40:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 241,
+        "fields": {
+            "equipment_type": 232,
+            "title": "শব্দ ও কম্পন পরীক্ষা (দৈনিক)",
+            "description": "পাম্প ও মটরে অস্বাভাবিক শব্দ বা কম্পন (Vibration) হচ্ছে কি না?",
+            "order": 6,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:40:00Z",
+            "updated_at": "2026-12-01T15:40:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 242,
+        "fields": {
+            "equipment_type": 232,
+            "title": "গ্ল্যান্ড প্যাকিং লিকেজ পরীক্ষা (দৈনিক)",
+            "description": "গ্ল্যান্ড প্যাকিং (Gland packing) দিয়ে অতিরিক্ত পানি চুইয়ে পড়ছে কি না?",
+            "order": 7,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:40:00Z",
+            "updated_at": "2026-12-01T15:40:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 243,
+        "fields": {
+            "equipment_type": 232,
+            "title": "রিজার্ভার ও ট্যাংকের পানির লেভেল (দৈনিক)",
+            "description": "আন্ডারগ্রাউন্ড রিজার্ভার ও ওভারহেড ট্যাংকে পানির লেভেল ঠিক আছে কি না?",
+            "order": 8,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:40:00Z",
+            "updated_at": "2026-12-01T15:40:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 244,
+        "fields": {
+            "equipment_type": 232,
+            "title": "ওভারলোড প্রটেকশন (দৈনিক)",
+            "description": "ওভারলোড প্রটেকশন ঠিক আছে কি না?",
+            "order": 9,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:40:00Z",
+            "updated_at": "2026-12-01T15:40:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 245,
+        "fields": {
+            "equipment_type": 232,
+            "title": "ড্রাই রান প্রোটেকশন (দৈনিক)",
+            "description": "ড্রাই রান প্রোটেকশন ঠিক আছে কি না?",
+            "order": 10,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:40:00Z",
+            "updated_at": "2026-12-01T15:40:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 246,
+        "fields": {
+            "equipment_type": 232,
+            "title": "ফ্লোট সুইচ পরীক্ষা (দৈনিক)",
+            "description": "ফ্লোট সুইচ ঠিক আছে কি না?",
+            "order": 11,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:40:00Z",
+            "updated_at": "2026-12-01T15:40:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 247,
+        "fields": {
+            "equipment_type": 232,
+            "title": "স্ট্যান্ডবাই / ব্যাকআপ পাম্প পরীক্ষা (সাপ্তাহিক)",
+            "description": "স্ট্যান্ডবাই বা ব্যাকআপ পাম্পটি চালু করে এর কার্যকারিতা ঠিক আছে কি না?",
+            "order": 12,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:40:00Z",
+            "updated_at": "2026-12-01T15:40:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 248,
+        "fields": {
+            "equipment_type": 232,
+            "title": "অটো-ম্যানুয়াল সুইচ ও ওয়াটার লেভেল সেন্সর (সাপ্তাহিক)",
+            "description": "অটো-ম্যানুয়াল সুইচ এবং ওয়াটার লেভেল সেন্সর ঠিক আছে কি না?",
+            "order": 13,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:40:00Z",
+            "updated_at": "2026-12-01T15:40:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 249,
+        "fields": {
+            "equipment_type": 232,
+            "title": "পাইপলাইন, ভালভ ও এনআরভি লিকেজ (সাপ্তাহিক)",
+            "description": "পাইপলাইন, ভালভ এবং নন-রিটার্ন ভালভে কোনো লিকেজ বা মরিচা আছে কিনা?",
+            "order": 14,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:40:00Z",
+            "updated_at": "2026-12-01T15:40:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 250,
+        "fields": {
+            "equipment_type": 232,
+            "title": "পাম্প বেস ফ্রেমের বোল্ট-নাট (সাপ্তাহিক)",
+            "description": "পাম্প বেস ফ্রেমের বোল্ট-নাটগুলো টাইট আছে কিনা?",
+            "order": 15,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:40:00Z",
+            "updated_at": "2026-12-01T15:40:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 251,
+        "fields": {
+            "equipment_type": 232,
+            "title": "ফায়ার ফাইটিং পাম্প কন্ট্রোল প্যানেল (সাপ্তাহিক)",
+            "description": "ফায়ার ফাইটিং পাম্প (থাকলে) তার কন্ট্রোল প্যানেল পরীক্ষা করে দেখা।",
+            "order": 16,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:40:00Z",
+            "updated_at": "2026-12-01T15:40:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 252,
+        "fields": {
+            "equipment_type": 232,
+            "title": "মেগার টেস্ট ও আর্থিং পরীক্ষা (মাসিক)",
+            "description": "মেগার টেস্টার (Megger Test) দিয়ে মোটরের ইনসুলেশন রেজিস্ট্যান্স ও আর্থিং পরীক্ষা করা।",
+            "order": 17,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:40:00Z",
+            "updated_at": "2026-12-01T15:40:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 253,
+        "fields": {
+            "equipment_type": 232,
+            "title": "ম্যাগনেটিক কন্টাক্টর ও সার্কিট ব্রেকার (মাসিক)",
+            "description": "কন্ট্রোল প্যানেলের ম্যাগনেটিক কন্টাক্টর, সার্কিট ব্রেকার এবং তারের কানেকশন লুজ আছে কিনা চেক ও টাইট করা।",
+            "order": 18,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:40:00Z",
+            "updated_at": "2026-12-01T15:40:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 254,
+        "fields": {
+            "equipment_type": 232,
+            "title": "ফুট ভালভ ও স্ট্রেইনার পরিচ্ছন্নতা (মাসিক)",
+            "description": "ফুট ভালভ (Foot valve) ও স্ট্রেইনারে (Strainer) কোনো আবর্জনা জমে থাকলে পরিষ্কার করা।",
+            "order": 19,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:40:00Z",
+            "updated_at": "2026-12-01T15:40:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 255,
+        "fields": {
+            "equipment_type": 232,
+            "title": "বেয়ারিং গ্রিজ ও লুব্রিকেশন (মাসিক)",
+            "description": "পাম্প ও মোটরের বেয়ারিংয়ে প্রয়োজন অনুযায়ী নির্দিষ্ট গ্রেডের গ্রিজ বা লুব্রিকেশন দেওয়া।",
+            "order": 20,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:40:00Z",
+            "updated_at": "2026-12-01T15:40:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 256,
+        "fields": {
+            "equipment_type": 232,
+            "title": "ফায়ার ফাইটিং পাম্প প্রেশার টেস্ট (মাসিক)",
+            "description": "ফায়ার ফাইটিং পাম্প (থাকলে) তার নির্ধারিত প্রেশার মেইনটেইন করছে কিনা ড্রিল বা টেস্ট করে দেখা।",
+            "order": 21,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:40:00Z",
+            "updated_at": "2026-12-01T15:40:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    }
+]

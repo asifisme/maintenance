@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Access Denied{% endblock %}
+
+{% block page_header %}{% endblock %}
+
+{% block content %}
+<div class="min-h-[65vh] flex items-center justify-center px-4 py-12">
+    <div class="w-full max-w-[480px] bg-white border border-[#EAEAE8] rounded-[16px] p-8 text-center shadow-sm">
+        <div class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-[#FCE8E6] text-[#C5221F] text-[12px] font-semibold mb-4">
+            403 &bull; Access Denied
+        </div>
+        <h1 class="text-[22px] font-bold text-[#2B2823] tracking-tight mb-2">
+            Access Denied
+        </h1>
+        <p class="text-[13.5px] text-[#716F6C] leading-relaxed mb-6">
+            You do not have permission to view this page.
+        </p>
+        {% if is_technician_portal and portal_technician %}
+            <a href="{% url 'backend:technician_details' portal_technician.id %}?tab=tasks"
+               class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[9px] bg-[#0B7A44] hover:bg-[#08683A] text-white text-[13.5px] font-semibold shadow-sm transition-colors">
+                <span>Back to My Profile &amp; Tasks</span>
+            </a>
+        {% else %}
+            <a href="{% url 'backend:dash_board' %}"
+               class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[9px] bg-[#0B7A44] hover:bg-[#08683A] text-white text-[13.5px] font-semibold shadow-sm transition-colors">
+                <span>Back to Dashboard</span>
+            </a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

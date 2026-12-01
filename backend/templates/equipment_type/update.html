@@ -19,7 +19,7 @@
 
     .wizard-outer-frame {
         width: 100%;
-        max-width: 597px;
+        max-width: 680px;
         margin: 0 auto;
         border-radius: 12px;
         padding: 14px 6px 6px 6px;
@@ -153,8 +153,9 @@
 
         <!-- Inner Frame (#F3F3F3) -->
         <div class="wizard-inner-frame">
-            <form method="post" action="{% url 'backend:equipment_type_update' obj.id %}" class="space-y-4">
+            <form method="post" action="{% url 'backend:equipment_type_update' obj.id %}" id="eqtStandaloneUpdateForm" class="space-y-4">
                 {% csrf_token %}
+                <input type="hidden" name="default_checklist_present" value="1">
 
                 <div>
                     <label for="inputEquipmentTypeName" class="form-label">
@@ -175,9 +176,43 @@
                     </label>
                     <textarea id="inputEquipmentTypeDesc"
                               name="description"
-                              rows="4"
+                              rows="3"
                               placeholder="Provide a brief description..."
                               class="form-textarea-field resize-none">{{ obj.description|default:'' }}</textarea>
+                </div>
+
+                <!-- Default Checklist Section (Single-row Title + Description) -->
+                <div class="pt-3 border-t border-[#EAEAE9] space-y-2.5">
+                    <div class="flex items-center gap-2">
+                        <label for="standaloneChecklistInput" class="form-label !mb-0">
+                            Default Checklist
+                        </label>
+                        <span id="standaloneChecklistCount" class="inline-flex items-center justify-center min-w-[20px] h-[20px] px-1.5 rounded-full bg-[#E7F6EC] text-[#0B7A44] text-[11px] font-semibold">0</span>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <input type="text"
+                               id="standaloneChecklistInput"
+                               autocomplete="off"
+                               placeholder="Checklist title..."
+                               class="form-input-field flex-1 min-w-0">
+                        <input type="text"
+                               id="standaloneChecklistDescInput"
+                               autocomplete="off"
+                               placeholder="Description..."
+                               class="form-input-field flex-[1.2] min-w-0">
+                        <button type="button"
+                                id="btnStandaloneAddChecklist"
+                                class="btn-forest !py-0 !h-[42px] !px-4 shrink-0">
+                            + Add
+                        </button>
+                    </div>
+
+                    <div id="standaloneChecklistContainer" class="space-y-2">
+                        <div id="standaloneChecklistEmpty" class="rounded-[10px] border border-dashed border-[#DADAD7] bg-white/60 px-3 py-3 text-center text-[12px] text-[#8E8C89]">
+                            No default checklist items added yet.
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Footer Actions -->
@@ -193,4 +228,92 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function() {
+        const INITIAL_ITEMS = {{ checklist_json|default:'[]'|safe }};
+        const container = document.getElementById('standaloneChecklistContainer');
+        const emptyEl = document.getElementById('standaloneChecklistEmpty');
+        const countEl = document.getElementById('standaloneChecklistCount');
+        const inp = document.getElementById('standaloneChecklistInput');
+        const descInp = document.getElementById('standaloneChecklistDescInput');
+        const addBtn = document.getElementById('btnStandaloneAddChecklist');
+        const form = document.getElementById('eqtStandaloneUpdateForm');
+
+        function syncUI() {
+            const rows = container.querySelectorAll('.eqt-cl-row');
+            rows.forEach((r, idx) => {
+                const n = r.querySelector('.eqt-cl-num');
+                if (n) n.textContent = String(idx + 1);
+            });
+            countEl.textContent = String(rows.length);
+            emptyEl.classList.toggle('hidden', rows.length > 0);
+        }
+
+        function addRow(titleVal = '', descVal = '', idVal = '') {
+            const clean = (titleVal || '').trim();
+            const cleanDesc = (descVal || '').trim();
+            if (!clean) return;
+            const existing = Array.from(container.querySelectorAll('input[name="default_checklist"]'))
+                .map(el => el.value.trim().toLowerCase());
+            if (existing.includes(clean.toLowerCase())) return;
+
+            const row = document.createElement('div');
+            row.className = 'eqt-cl-row flex items-center gap-2 bg-white rounded-[10px] border border-[#EAEAE9] px-2.5 py-1.5';
+            row.innerHTML = `
+                <span class="eqt-cl-num w-6 h-6 rounded-full bg-[#E7F6EC] text-[#0B7A44] text-[11.5px] font-semibold flex items-center justify-center shrink-0"></span>
+                <input type="hidden" name="default_checklist_ids" value="${idVal || ''}">
+                <input type="text" name="default_checklist" placeholder="Checklist title" class="flex-1 min-w-0 border-0 outline-none bg-transparent text-[13.5px] font-semibold text-[#2B2823] px-1 py-0.5">
+                <input type="text" name="default_checklist_descriptions" placeholder="Description" class="flex-[1.2] min-w-0 border-0 border-l border-[#EAEAE9] outline-none bg-transparent text-[13px] text-[#5C5B59] pl-2.5 pr-1 py-0.5">
+                <button type="button" class="w-7 h-7 rounded-[7px] text-[#9D9C9A] hover:text-[#D93025] hover:bg-[#FEE2E2] flex items-center justify-center shrink-0 cursor-pointer" title="Remove">✕</button>
+            `;
+            row.querySelector('input[name="default_checklist"]').value = clean;
+            row.querySelector('input[name="default_checklist_descriptions"]').value = cleanDesc;
+            row.querySelector('button').addEventListener('click', () => {
+                row.remove();
+                syncUI();
+            });
+            container.appendChild(row);
+            syncUI();
+        }
+
+        if (Array.isArray(INITIAL_ITEMS)) {
+            INITIAL_ITEMS.forEach(item => {
+                if (item && item.title) addRow(item.title, item.description || '', item.id);
+            });
+        }
+
+        function handleAdd() {
+            if (!inp.value.trim()) { inp.focus(); return; }
+            addRow(inp.value.trim(), descInp ? descInp.value.trim() : '');
+            inp.value = '';
+            if (descInp) descInp.value = '';
+            inp.focus();
+        }
+
+        addBtn.addEventListener('click', handleAdd);
+        inp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (descInp && !descInp.value.trim()) descInp.focus();
+                else handleAdd();
+            }
+        });
+        descInp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handleAdd();
+            }
+        });
+        form.addEventListener('submit', () => {
+            if (inp.value.trim()) {
+                addRow(inp.value.trim(), descInp ? descInp.value.trim() : '');
+                inp.value = '';
+                if (descInp) descInp.value = '';
+            }
+        });
+    })();
+</script>
 {% endblock %}

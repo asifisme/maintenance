@@ -1,0 +1,562 @@
+[
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 201,
+        "fields": {
+            "equipment_type": 2,
+            "title": "মেশিন রুম পরিচ্ছন্নতা",
+            "description": "মেশিন রুম পরিষ্কার আছে কিনা",
+            "order": 5,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 202,
+        "fields": {
+            "equipment_type": 2,
+            "title": "কন্ট্রোল বক্স পরিচ্ছন্নতা",
+            "description": "কন্ট্রোল বক্সের বাহির ও ভিতরের অংশে পরিষ্কার করা হয়েছে কিনা",
+            "order": 6,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 203,
+        "fields": {
+            "equipment_type": 2,
+            "title": "মেইন মটর পরিচ্ছন্নতা",
+            "description": "মেইন মটর পরিষ্কার করা হয়েছে কিনা",
+            "order": 7,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 204,
+        "fields": {
+            "equipment_type": 2,
+            "title": "মটরের ওয়েলসীল",
+            "description": "মটরের ওয়েলসীল পরিষ্কার ও তৈলমুক্ত আছে কিনা",
+            "order": 8,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 205,
+        "fields": {
+            "equipment_type": 2,
+            "title": "মেইন মটরের ব্রেক",
+            "description": "মেইন মটর এর ব্রেক পরিষ্কার আছে কিনা এবং ঠিক ভাবে কাজ করে কিনা",
+            "order": 9,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 206,
+        "fields": {
+            "equipment_type": 2,
+            "title": "মেইন মটর ও গিয়ারের শব্দ পরীক্ষা",
+            "description": "মেইন মটর এবং গিয়ার চলার সময় অস্বাভাবিক শব্দ হয় কিনা",
+            "order": 10,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 207,
+        "fields": {
+            "equipment_type": 2,
+            "title": "ওভার স্পিড গভর্নর ও রোপ",
+            "description": "ওভার স্পিড গভর্নর পরিষ্কার করা হয়েছে কিনা যেখানে প্রযোজ্য। স্পিড গভর্নরের রোপ পরিষ্কার করা হয়েছে কিনা",
+            "order": 11,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 208,
+        "fields": {
+            "equipment_type": 2,
+            "title": "কেবিনের লাইট, ফ্যান, আয়না ও হাতল",
+            "description": "কেবিনের লাইট, ফ্যান, আয়না, হাতল এবং অন্যান্য সরঞ্জামাদী পরিষ্কার, ঠিকভাবে আটকান ও ঠিক আছে কিনা",
+            "order": 12,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 209,
+        "fields": {
+            "equipment_type": 2,
+            "title": "ফটোসেল ও ওপেন বাটন",
+            "description": "ফটোসেল পরিষ্কার এবং এর কার্যকারিতা ঠিক আছে কিনা, ওপেন বাটনে দরজা খোলে কিনা",
+            "order": 13,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 210,
+        "fields": {
+            "equipment_type": 2,
+            "title": "কেবিনের সিলিং, লাইট শেড ও KDKB",
+            "description": "কেবিনের সিলিং এবং লাইট শেড পরিষ্কার আছে কিনা, KDKB কাজ করে কিনা",
+            "order": 14,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 211,
+        "fields": {
+            "equipment_type": 2,
+            "title": "ডোর ড্রাইভ ইউনিট",
+            "description": "ডোর ড্রাইভ ইউনিট এর উপরিভাগ পরিষ্কার আছে কিনা",
+            "order": 15,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 212,
+        "fields": {
+            "equipment_type": 2,
+            "title": "কেবিন ডোর সু, বেল্ট ও রোলার",
+            "description": "কেবিন ডোর 'সু', বেল্ট এবং রোলার পরিষ্কার ও ঠিক আছে কিনা",
+            "order": 16,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 213,
+        "fields": {
+            "equipment_type": 2,
+            "title": "ডোর সিল ও সু",
+            "description": "ডোর সিল সমূহ পরিষ্কার এবং 'সু' সমূহ স্বাভাবিক আছে কিনা",
+            "order": 17,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 214,
+        "fields": {
+            "equipment_type": 2,
+            "title": "ল্যান্ডিং ডোরের মেকানিক্যাল ও ইলেক্ট্রিক্যাল কন্টাক্ট",
+            "description": "ল্যান্ডিং ডোরের মেকানিক্যাল এবং ইলেক্ট্রিক্যাল কন্টাক্ট সমূহ পরিষ্কার আছে কিনা",
+            "order": 18,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 215,
+        "fields": {
+            "equipment_type": 2,
+            "title": "হ্যাঙ্গার রোলার, ওপেনিং রোলার ও ডোর ট্র্যাক",
+            "description": "ল্যান্ডিং ডোরের হ্যাঙ্গার রোলার ও ওপেনিং রোলার সমূহ এবং ডোর ট্র্যাক পরিষ্কার আছে কিনা",
+            "order": 19,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 216,
+        "fields": {
+            "equipment_type": 2,
+            "title": "ডোর বাফার",
+            "description": "ডোর বাফার ঠিক আছে কিনা",
+            "order": 20,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 217,
+        "fields": {
+            "equipment_type": 2,
+            "title": "ল্যান্ডিং ডোর সর্ট",
+            "description": "ল্যান্ডিং ডোর সর্ট আছে কিনা",
+            "order": 21,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 218,
+        "fields": {
+            "equipment_type": 2,
+            "title": "গাইড রোলার সু ও ওয়েল পট",
+            "description": "গাইড রোলার 'সু' সমূহ এবং অয়েল পটের স্পঞ্জ পরিষ্কার করা এবং ওয়েল পটের ৫০% ওয়েল আছে কিনা (পটের নিচ থেকে)",
+            "order": 22,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 219,
+        "fields": {
+            "equipment_type": 2,
+            "title": "মেইন ও কাউন্টার গাইড রেল লুব্রিকেশন",
+            "description": "মেইন ও কাউন্টার গাইড রেল সমূহ তৈলাক্ত আছে কিনা (প্রযোজ্য ক্ষেত্রে)",
+            "order": 23,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 220,
+        "fields": {
+            "equipment_type": 2,
+            "title": "ট্রাকশান রোপ, ক্লিপ জ্যাম নাট ও চেরা পিন",
+            "description": "প্রতিটি ট্রাকশান রোপের টান সমান এবং সমস্ত ক্লিপ জ্যাম নাট ও চেরা পিন টাইট আছে কিনা সম্পূর্ণ রোপ পরিষ্কার আছে কিনা",
+            "order": 24,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 221,
+        "fields": {
+            "equipment_type": 2,
+            "title": "মেইন ও কাউন্টার গাইড রোলার",
+            "description": "মেইন ও কাউন্টার গাইড রোলার সমূহ পরিষ্কার আছে কিনা (প্রযোজ্য ক্ষেত্রে)",
+            "order": 25,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 222,
+        "fields": {
+            "equipment_type": 2,
+            "title": "স্পিড গভর্নরের রিটারনিং পুলি",
+            "description": "স্পিড গভর্নরের রিটারনিং পুলি টেনশন ওয়েট পুলি/নিচের পুলি পরিষ্কার ও ফ্লোর এর সমান্তরাল আছে কিনা",
+            "order": 26,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 223,
+        "fields": {
+            "equipment_type": 2,
+            "title": "স্পিড গভর্নরের টেনশন ওয়েট",
+            "description": "স্পিড গভর্নরের টেনশন ওয়েট থেকে শব্দ হয় কিনা এবং পিট থেকে সঠিক দূরত্বে শক্তভাবে লাগানো আছে কিনা",
+            "order": 27,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 224,
+        "fields": {
+            "equipment_type": 2,
+            "title": "STM বেল্টের অবস্থা ও টান",
+            "description": "প্রতিটি STM (বেল্ট) পরিষ্কার, তৈলমুক্ত সমান টান আছে কিনা",
+            "order": 28,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 225,
+        "fields": {
+            "equipment_type": 2,
+            "title": "STM ঘষা পরীক্ষা",
+            "description": "STM কোথাও ঘষা খাচ্ছে কিনা",
+            "order": 29,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 226,
+        "fields": {
+            "equipment_type": 2,
+            "title": "ট্রাভেলিং ক্যাবল",
+            "description": "ট্রাভেলিং ক্যাবল পরিষ্কার ও স্বাভাবিক অবস্থায় আছে কিনা",
+            "order": 30,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 227,
+        "fields": {
+            "equipment_type": 2,
+            "title": "ইমার্জেন্সি ক্যাচিং ডিভাইস (সেফটি গিয়ার)",
+            "description": "ইমার্জেন্সি ক্যাচিং ডিভাইস (সেফটি, গিয়ার) রিলিজ রড এবং স্প্রিং পরিষ্কার আছে কিনা",
+            "order": 31,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 228,
+        "fields": {
+            "equipment_type": 2,
+            "title": "লেভেলিং ক্যাম ও ম্যাগনেট বার",
+            "description": "লেভেলিং ক্যাম, ম্যাগনেট বার পরিষ্কার আছে কিনা",
+            "order": 32,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 229,
+        "fields": {
+            "equipment_type": 2,
+            "title": "বাফার, পিট ও অয়েল ট্রে",
+            "description": "বাফার, পিট এবং অয়েল ট্রে পরিষ্কার আছে কিনা",
+            "order": 33,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 230,
+        "fields": {
+            "equipment_type": 2,
+            "title": "কাউন্টার ওয়েট",
+            "description": "কাউন্টার ওয়েট পরিষ্কার আছে কিনা",
+            "order": 34,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 231,
+        "fields": {
+            "equipment_type": 2,
+            "title": "ব্যালেন্সিং চেইন",
+            "description": "ব্যালেন্সিং চেইন পরিষ্কার আছে কিনা এবং শক্তভাবে লাগানো আছে কিনা",
+            "order": 35,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 232,
+        "fields": {
+            "equipment_type": 2,
+            "title": "কেবিনের ইমার্জেন্সি বাতি ও ইন্টারকম",
+            "description": "বিদ্যুৎ চলে গেলে কেবিনের ইমার্জেন্সি বাতি এবং ইন্টারকম এর কার্যকারিতা ঠিক ভাবে কাজ করে কিনা",
+            "order": 36,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 233,
+        "fields": {
+            "equipment_type": 2,
+            "title": "কেবিন ও বাইরের ইন্ডিকেটর",
+            "description": "কেবিন ও প্রতিটি বাইরের ইন্ডিকেটর ঠিক আছে কিনা",
+            "order": 37,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 234,
+        "fields": {
+            "equipment_type": 2,
+            "title": "এ আর ডি ও স্টেবিলাইজার",
+            "description": "এ আর ডি ও স্টেবিলাইজার সঠিকভাবে কাজ করে কিনা",
+            "order": 38,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 235,
+        "fields": {
+            "equipment_type": 2,
+            "title": "লিফটের সামগ্রিক চলাচল",
+            "description": "লিফট ঠিকমত চলছে কিনা",
+            "order": 39,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T14:00:00Z",
+            "updated_at": "2026-12-01T14:00:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    }
+]

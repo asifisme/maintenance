@@ -1,497 +1,732 @@
 {% extends 'base.html' %}
-{% block title %}<span class="hidden">{{ action }} Building</span>{% endblock %}
+{% load static %}
+
+{% block page_title %}Edit Maintenance {{ obj.maintenance_serial }}{% endblock %}
+
+{% block extra_head %}
+<link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+    body,
+    #mainContentWrapper {
+        background-color: #F2F2F2 !important;
+        font-family: 'Urbanist', Inter, system-ui, ui-sans-serif, sans-serif;
+    }
+
+    .mnt-mono {
+        font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        letter-spacing: -0.02em;
+    }
+
+    .wizard-outer-frame {
+        width: 100%;
+        max-width: 720px;
+        margin: 0 auto;
+        border-radius: 16px;
+        padding: 14px;
+        background-color: #FFFFFF;
+        border: 1px solid #EAEAE8;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        box-sizing: border-box;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    }
+
+    .wizard-inner-frame {
+        width: 100%;
+        border-radius: 12px;
+        padding: 20px;
+        background-color: #F3F3F3;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        box-sizing: border-box;
+    }
+
+    .section-divider {
+        border-top: 1px solid #E6E6E4;
+        padding-top: 16px;
+    }
+
+    .form-label {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        color: #2B2823;
+        margin-bottom: 6px;
+    }
+
+    .form-input-field,
+    .form-select-field,
+    .form-textarea-field {
+        width: 100%;
+        background-color: #FFFFFF;
+        border: 1px solid #EAEAE9;
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-size: 13.5px;
+        color: #2B2823;
+        transition: all 0.15s ease;
+        outline: none;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+
+    .form-select-field {
+        appearance: none;
+        -webkit-appearance: none;
+        padding-right: 36px;
+        cursor: pointer;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23716F6C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+    }
+
+    .form-input-field::placeholder,
+    .form-textarea-field::placeholder {
+        color: #BDBCBB;
+    }
+
+    .form-input-field:focus,
+    .form-select-field:focus,
+    .form-textarea-field:focus {
+        border-color: #0B7A44;
+        box-shadow: 0 0 0 3px rgba(11, 122, 68, 0.08);
+    }
+
+    .btn-forest {
+        background-color: #0B7A44;
+        color: #FFFFFF;
+        font-size: 13.5px;
+        font-weight: 600;
+        padding: 10px 22px;
+        border-radius: 9px;
+        transition: background-color 0.15s ease;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        cursor: pointer;
+        border: none;
+        box-shadow: 0 1px 3px rgba(11, 122, 68, 0.22);
+    }
+    .btn-forest:hover {
+        background-color: #08683A;
+    }
+
+    .btn-secondary {
+        background-color: #FFFFFF;
+        color: #2B2823;
+        border: 1px solid #E5E5E4;
+        font-size: 13.5px;
+        font-weight: 600;
+        padding: 10px 20px;
+        border-radius: 9px;
+        transition: background-color 0.15s ease;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        cursor: pointer;
+    }
+    .btn-secondary:hover {
+        background-color: #F7F7F7;
+    }
+</style>
+{% endblock %}
+
+{% block breadcrumb %}
+    <svg class="w-3.5 h-3.5 text-[#9E9D9B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+    </svg>
+    <a href="{% url 'backend:maintenance' %}" class="px-3 py-1 rounded-[6px] bg-[#EAEAE8] text-[#5C5B59] font-medium hover:bg-[#E0E0DF] transition-colors shrink-0">
+        Maintenance Schedule
+    </a>
+    <svg class="w-3.5 h-3.5 text-[#9E9D9B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+    </svg>
+    <a href="{% url 'backend:maintenance_detail' obj.id %}" class="px-3 py-1 rounded-[6px] bg-[#EAEAE8] text-[#5C5B59] font-medium hover:bg-[#E0E0DF] transition-colors shrink-0">
+        {{ obj.maintenance_serial }}
+    </a>
+    <svg class="w-3.5 h-3.5 text-[#9E9D9B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+    </svg>
+    <span class="px-3 py-1 rounded-[6px] bg-[#EAEAE8] text-[#2B2823] font-medium shrink-0">
+        Edit
+    </span>
+{% endblock %}
+
+{% block main_class %}w-full px-[15px] py-4 flex-1{% endblock %}
+
+{% block page_header %}
+<div class="w-full pt-1 pb-4">
+    <h1 class="mnt-mono text-[24px] font-medium text-[#2B2823] leading-tight">
+        Edit Maintenance {{ obj.maintenance_serial }}
+    </h1>
+    <p class="text-[13.5px] text-[#716F6C] mt-1">
+        Update equipment assignment, schedule date, or checklist items for this session.
+    </p>
+</div>
+{% endblock %}
+
 {% block content %}
-    <section class="bg-[var(--bg-color)] text-[var(--text-color)] min-h-screen p-4">
-        <div class="bg-white rounded-2xl p-6 shadow-sm ring-1 ring-[var(--border-color)] max-w-6xl mx-auto">
-            <!-- Page Header -->
-            <div class="flex items-center gap-4 mb-6 pb-4 border-b border-gray-100">
-                <div class="w-10 h-10 bg-indigo-50 text-[#4354a3] rounded-lg flex items-center justify-center shadow-sm">
-                    <i class="fas fa-tools text-lg"></i>
-                </div>
-                <div>
-                    <h2 class="text-xl font-bold text-gray-900">{{ action }} Maintenance Session</h2>
-                    <p class="text-xs text-gray-500">Edit this session, update equipment record details, and update the checklist.</p>
-                </div>
-            </div>
+<div class="w-full pb-16">
+    <div class="wizard-outer-frame">
+        <!-- Card Header -->
+        <div class="px-2 pt-0.5 flex items-center justify-between gap-2">
+            <h2 class="text-[17px] font-bold text-[#2B2823] tracking-tight">
+                Maintenance Session Details
+            </h2>
+            <span class="mnt-mono inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-[#EAEAE8] text-[#2B2823]">
+                {{ obj.maintenance_serial }}
+            </span>
+        </div>
+
+        <!-- Inner Tray (#F3F3F3) -->
+        <div class="wizard-inner-frame">
             {% if messages %}
-                <div class="space-y-2 mb-6">
+                <div class="space-y-2">
                     {% for message in messages %}
-                        <div class="p-4 rounded-lg flex items-start gap-3 bg-red-50 text-red-800 ring-1 ring-red-200">
-                            <i class="fas fa-exclamation-circle mt-0.5"></i>
-                            <div class="text-sm font-medium">{{ message }}</div>
+                        <div class="px-3.5 py-2.5 rounded-[10px] flex items-start gap-2.5 text-[13px] font-medium {% if 'error' in message.tags %}bg-[#FCE8E6] text-[#B3261E] border border-[#FAD2CF]{% else %}bg-[#E7F6EC] text-[#0B7A44] border border-[#CEEAD6]{% endif %}">
+                            <i class="fas {% if 'error' in message.tags %}fa-exclamation-circle{% else %}fa-check-circle{% endif %} mt-0.5 shrink-0"></i>
+                            <span>{{ message }}</span>
                         </div>
                     {% endfor %}
                 </div>
             {% endif %}
-            <form method="post" enctype="multipart/form-data" class="space-y-6">
+
+            <form id="maintenanceForm" method="post" enctype="multipart/form-data" class="space-y-4">
                 {% csrf_token %}
-                <!-- Top Header Metadata Settings -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 bg-slate-50/50 rounded-2xl border border-slate-100 mb-6">
-                    <!-- Building Selection -->
+
+                <!-- SECTION 1: SCHEDULE & LOCATION -->
+                <div class="space-y-3.5">
+                    <div class="text-[13.5px] font-bold text-[#2B2823]">Schedule &amp; Location</div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <!-- Building -->
+                        <div>
+                            <label for="building_select" class="form-label">
+                                Building <span class="text-[#D93025]">*</span>
+                            </label>
+                            <select id="building_select"
+                                    name="building"
+                                    class="form-select-field"
+                                    data-searchable="true"
+                                    data-full-width="true"
+                                    data-no-autosubmit="true"
+                                    data-search-placeholder="Search buildings"
+                                    required>
+                                <option value="">Select building...</option>
+                                {% for b in buildings %}
+                                    <option value="{{ b.id }}"
+                                            {% if b.id|stringformat:"i" == submitted_building_id %}selected{% endif %}>
+                                        {{ b.name }}{% if b.building_id %} ({{ b.building_id }}){% endif %}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Maintenance Date -->
+                        <div>
+                            <label for="maintenance_date" class="form-label">
+                                Maintenance Date <span class="text-[#D93025]">*</span>
+                            </label>
+                            <input type="date"
+                                   id="maintenance_date"
+                                   name="maintenance_date"
+                                   value="{{ submitted_date }}"
+                                   class="form-input-field"
+                                   required>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Empty State (Shown when no building is selected or loading) -->
+                <div id="empty_state"
+                     class="rounded-[10px] bg-white border border-dashed border-[#DFDFDD] p-8 text-center transition-all">
+                    <div class="w-11 h-11 rounded-[10px] bg-[#E7F6EC] text-[#0B7A44] flex items-center justify-center mx-auto mb-3">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 21h18"></path>
+                            <path d="M5 21V7l8-4v18"></path>
+                            <path d="M19 21V11l-6-4"></path>
+                        </svg>
+                    </div>
+                    <h4 class="text-[14px] font-semibold text-[#2B2823] mb-1">Select a Building</h4>
+                    <p class="text-[12.5px] text-[#716F6C] max-w-xs mx-auto leading-relaxed">
+                        Choose a building above to load active equipment and update the maintenance checklist.
+                    </p>
+                </div>
+
+                <!-- SECTION 2: EQUIPMENT MAINTENANCE LOG -->
+                <div id="equipment_record_card"
+                     class="record-card section-divider space-y-4 hidden"
+                     data-index="0">
+                    <input type="hidden" id="record_id" name="records[0][id]" value="">
+
+                    <div class="text-[13.5px] font-bold text-[#2B2823]">Equipment Maintenance Log</div>
+
+                    <!-- Equipment & Record Type -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label for="equipment_select" class="form-label">
+                                Equipment <span class="text-[#D93025]">*</span>
+                            </label>
+                            <select id="equipment_select"
+                                    name="records[0][equipment_id]"
+                                    class="form-select-field"
+                                    required>
+                                <option value="">Select equipment...</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="record_type_select" class="form-label">
+                                Record Type
+                            </label>
+                            <select id="record_type_select"
+                                    name="records[0][record_type]"
+                                    class="form-select-field">
+                                {% for val, name in record_type_choices %}
+                                    <option value="{{ val }}">{{ name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Assigned Technician -->
                     <div>
-                        <label for="building_select"
-                               class="block mb-1.5 font-bold text-xs uppercase tracking-wider text-gray-500">
-                            Select Building <span class="text-red-600">*</span>
+                        <label for="technician_select" class="form-label">
+                            Assigned Technician <span class="text-[#9D9C9A] font-normal">(Optional)</span>
                         </label>
-                        <select id="building_select"
-                                name="building"
-                                class="w-full select2-items"
-                                required>
-                            <option value="">Select a building</option>
-                            {% for b in buildings %}
-                                <option value="{{ b.id }}"
-                                        {% if b.id|stringformat:"i" == submitted_building_id %}selected{% endif %}>
-                                    {{ b.name }}
-                                </option>
+                        <select id="technician_select"
+                                name="records[0][technician_id]"
+                                class="form-select-field"
+                                data-searchable="true"
+                                data-full-width="true"
+                                data-no-autosubmit="true"
+                                data-search-placeholder="Search technicians">
+                            <option value="">Unassigned (assign later)</option>
+                            {% for tech in technicians %}
+                                <option value="{{ tech.id }}">{{ tech.display_name }}</option>
                             {% endfor %}
                         </select>
                     </div>
-                    <!-- Maintenance Date -->
-                    <div>
-                        <label for="maintenance_date"
-                               class="block mb-1.5 font-bold text-xs uppercase tracking-wider text-gray-500">
-                            Maintenance Date <span class="text-red-600">*</span>
-                        </label>
-                        <input type="date"
-                               id="maintenance_date"
-                               name="maintenance_date"
-                               value="{{ submitted_date }}"
-                               class="w-full border border-slate-200 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-100/50 focus:border-indigo-400 outline-none text-sm h-[40px] transition-all bg-white shadow-sm"
-                               required>
-                    </div>
-                </div>
-                <!-- Equipment Maintenance Log Card Section -->
-                <div class="space-y-4">
-                    <!-- Empty State -->
-                    <div id="empty_state"
-                         class="border border-dashed border-slate-200 bg-slate-50/50 rounded-2xl p-12 text-center transition-all duration-300">
-                        <div class="w-16 h-16 bg-slate-100 text-[#4354a3] rounded-full flex items-center justify-center mx-auto mb-4 shadow-inner">
-                            <i class="fas fa-city text-2xl"></i>
-                        </div>
-                        <h4 class="text-sm font-bold text-gray-700 mb-1">Select a Building</h4>
-                        <p class="text-xs text-gray-400 max-w-xs mx-auto leading-relaxed">Choose a building from the dropdown above to load active equipment and open the maintenance log.</p>
-                    </div>
-                    <!-- Static Equipment Record Card -->
-                    <div id="equipment_record_card"
-                         class="record-card bg-white rounded-2xl border border-slate-100 overflow-hidden mb-6 transition-all duration-200 hidden shadow-sm"
-                         data-index="0">
-                        <!-- Hidden ID Input -->
-                        <input type="hidden" id="record_id" name="records[0][id]" value="">
-                        <!-- Card Header -->
-                        <div class="bg-slate-50/70 px-6 py-4 border-b border-slate-100">
-                            <span class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                                <i class="fas fa-tools text-[#4354a3]"></i> Equipment Maintenance Log
-                            </span>
-                        </div>
-                        <!-- Card Body -->
-                        <div class="p-6 space-y-6">
-                            <!-- Row 1: Equipment, Type, Technician -->
-                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                <div>
-                                    <label class="block mb-1.5 font-semibold text-[11px] uppercase tracking-wider text-gray-500">Equipment <span class="text-red-500">*</span></label>
-                                    <select id="equipment_select"
-                                            name="records[0][equipment_id]"
-                                            class="w-full border border-slate-200 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-100 select2-dynamic"
-                                            required>
-                                        <option value="">Select Equipment</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="block mb-1.5 font-semibold text-[11px] uppercase tracking-wider text-gray-500">Record Type</label>
-                                    <select id="record_type_select"
-                                            name="records[0][record_type]"
-                                            class="w-full border border-slate-200 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-100 h-[42px] bg-white outline-none">
-                                        {% for val, name in record_type_choices %}<option value="{{ val }}">{{ name }}</option>{% endfor %}
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="block mb-1.5 font-semibold text-[11px] uppercase tracking-wider text-gray-500">Assigned Technician</label>
-                                    <select id="technician_select"
-                                            name="records[0][technician_id]"
-                                            class="w-full border border-slate-200 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-100 select2-dynamic">
-                                        <option value="">Select Technician</option>
-                                        {% for tech in technicians %}
-                                            <option value="{{ tech.id }}">{{ tech.display_name }}</option>
-                                        {% endfor %}
-                                    </select>
-                                </div>
-                            </div>
-                            <!-- Row 2: Work Description -->
-                            <div>
-                                <label class="block mb-1.5 font-semibold text-[11px] uppercase tracking-wider text-gray-500">Work Description / Issue <span class="text-red-500">*</span></label>
-                                <textarea id="work_description"
-                                          name="records[0][work_description]"
-                                          rows="4"
-                                          placeholder="Describe the issue discovered or the maintenance work performed in detail..."
-                                          class="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm focus:ring-2 focus:ring-indigo-100/50 focus:border-indigo-400 outline-none transition-all shadow-sm"
-                                          required></textarea>
-                            </div>
-                            <!-- Row 3: Components Checklist -->
-                            <div class="mt-6 pt-6 border-t border-slate-100">
-                                <label class="block mb-3 font-semibold text-[11px] uppercase tracking-wider text-gray-500">
-                                    Components Checklist & Details
+
+                    <!-- Components Checklist (Single-Row Title + Description) -->
+                    <div class="pt-1">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                            <div class="flex items-center gap-2">
+                                <label class="form-label !mb-0">
+                                    Components Checklist
                                 </label>
-                                <!-- Container for loaded components checklist -->
-                                <div id="components_container"
-                                     class="components-container space-y-3 mb-4"
-                                     data-record-idx="0">
-                                    <div class="text-xs text-gray-400 italic">No equipment selected or components not loaded yet.</div>
-                                </div>
-                                <!-- Add custom component -->
-                                <div class="flex items-center gap-2 max-w-md mt-4">
-                                    <div class="relative flex-1">
-                                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
-                                            <i class="fas fa-plus-circle text-xs"></i>
-                                        </div>
-                                        <input type="text"
-                                               id="new_component_name"
-                                               class="new-component-name w-full pl-8 pr-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:ring-2 focus:ring-indigo-100/50 focus:border-indigo-400 transition-all h-[34px]"
-                                               placeholder="Add custom component name...">
-                                    </div>
-                                    <button type="button"
-                                            id="add_custom_comp_btn"
-                                            class="add-custom-comp-btn h-[34px] px-4 rounded-lg bg-[#4354a3] hover:bg-[#323f80] text-white font-semibold text-xs shadow-sm transition-colors">
-                                        Add Component
-                                    </button>
-                                </div>
+                                <span id="maintChecklistCountBadge" class="inline-flex items-center justify-center min-w-[20px] h-[20px] px-1.5 rounded-full bg-[#E7F6EC] text-[#0B7A44] text-[11px] font-semibold">
+                                    0
+                                </span>
                             </div>
+                            <button type="button"
+                                    id="addChecklistItemBtn"
+                                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-[8px] bg-white border border-[#EAEAE9] hover:border-[#0B7A44] text-[12.5px] font-semibold text-[#0B7A44] shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-colors cursor-pointer shrink-0">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                </svg>
+                                <span>Add Item</span>
+                            </button>
                         </div>
+
+                        <div id="components_container" class="space-y-2" data-record-idx="0"></div>
+                    </div>
+
+                    <!-- Work Description / Issue -->
+                    <div>
+                        <label for="work_description" class="form-label">
+                            Work Description / Issue <span class="text-[#D93025]">*</span>
+                        </label>
+                        <textarea id="work_description"
+                                  name="records[0][work_description]"
+                                  rows="4"
+                                  placeholder="Describe the issue discovered or maintenance work performed..."
+                                  class="form-textarea-field resize-none"
+                                  required></textarea>
                     </div>
                 </div>
-                <!-- Buttons -->
-                <div class="pt-6 flex gap-3 border-t border-gray-100">
-                    <button type="submit"
-                            class="h-11 px-6 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition-colors shadow-sm text-sm">
-                        Save Changes
-                    </button>
-                    <a href="{% url 'backend:maintenance_detail' obj.id %}"
-                       class="h-11 px-6 grid place-items-center border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 font-semibold text-sm transition-colors">
+
+                <!-- Form Actions -->
+                <div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-[#E6E6E4]">
+                    <a href="{% url 'backend:maintenance_detail' obj.id %}" class="btn-secondary">
                         Cancel
                     </a>
+                    <button type="submit" class="btn-forest">
+                        <span>Save Changes</span>
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M5 12h14m-7-7l7 7-7 7" />
+                        </svg>
+                    </button>
                 </div>
             </form>
         </div>
-    </section>
+    </div>
+</div>
 {% endblock %}
+
 {% block extra_js %}
-    <script>
-    $(document).ready(function () {
-        // Parse current/submitted records on page load
-        let submittedRecords = [];
-        try {
-            submittedRecords = JSON.parse('{{ submitted_records|safe }}');
-        } catch (e) {
-            console.error("Failed to parse records", e);
+<script>
+$(document).ready(function () {
+    const buildingSelectEl = document.getElementById('building_select');
+    const techSelectEl = document.getElementById('technician_select');
+    const containerEl = document.getElementById('components_container');
+    const countBadgeEl = document.getElementById('maintChecklistCountBadge');
+
+    let nextCompIdx = 0;
+
+    let submittedRecords = [];
+    try {
+        submittedRecords = JSON.parse('{{ submitted_records|escapejs }}');
+    } catch (e) {
+        submittedRecords = [];
+    }
+
+    function escAttr(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
+
+    function syncCustomDropdownLabel(selectEl) {
+        if (!selectEl) return;
+        const wrapper = selectEl.nextElementSibling;
+        if (!wrapper || !wrapper.classList.contains('ov-dropdown-wrapper')) return;
+        const labelEl = wrapper.querySelector('.ov-dropdown-label');
+        const selectedOpt = selectEl.options[selectEl.selectedIndex] || selectEl.options[0];
+        if (labelEl && selectedOpt) {
+            labelEl.textContent = selectedOpt.text;
         }
-
-        // Initialize Select2 for building dropdown
-        $('#building_select').select2({
-            placeholder: 'Select a building',
-            allowClear: true,
-            width: '100%'
+        const val = selectEl.value || '';
+        wrapper.querySelectorAll('.ov-dropdown-item').forEach(function (item) {
+            item.classList.toggle('is-selected', (item.dataset.value || '') === val);
         });
+    }
 
-        // Initialize Select2 on the static dynamic dropdowns
-        $('.select2-dynamic').select2({
-            width: '100%'
-        });
-
-        let currentBuildingEquipment = [];
-        let previousBuildingId = $('#building_select').val();
-
-        // If a building is pre-selected, load the equipment immediately
-        if (previousBuildingId) {
-            loadBuildingEquipment(previousBuildingId, true);
-        }
-
-        // Handle building selection change
-        $('#building_select').on('change', function () {
-            const buildingId = $(this).val();
-            if (buildingId === previousBuildingId) return;
-
-            // Since it's a single form, check if they typed anything in work description
-            const hasData = $('#work_description').val().trim() !== '' || $('#equipment_select').val() !== '';
-            if (hasData) {
-                if (!confirm("Changing the building will reset the equipment record. Do you want to proceed?")) {
-                    $(this).val(previousBuildingId).trigger('change.select2');
-                    return;
-                }
+    function updateChecklistMeta() {
+        const rows = containerEl ? containerEl.querySelectorAll('.checklist-row') : [];
+        let nonEmpty = 0;
+        rows.forEach(function (row, idx) {
+            const numEl = row.querySelector('.checklist-num');
+            if (numEl) numEl.textContent = String(idx + 1);
+            const titleInput = row.querySelector('.comp-name-input');
+            if (titleInput && titleInput.value.trim()) {
+                nonEmpty++;
             }
+        });
+        if (countBadgeEl) {
+            countBadgeEl.textContent = String(nonEmpty);
+        }
+    }
 
-            previousBuildingId = buildingId;
-            loadBuildingEquipment(buildingId, false);
+    function clearPlaceholder() {
+        if (!containerEl) return;
+        containerEl.querySelectorAll('.checklist-placeholder').forEach(function (el) {
+            el.remove();
+        });
+    }
+
+    function appendChecklistRow(comp, focusTitle) {
+        if (!containerEl) return null;
+        clearPlaceholder();
+
+        const cIdx = nextCompIdx++;
+        const nameVal = (comp && comp.name) ? String(comp.name) : '';
+        const descVal = (comp && comp.description) ? String(comp.description) : '';
+        const remarkVal = (comp && comp.remark) ? String(comp.remark) : '';
+        const suggestionVal = (comp && comp.suggestion) ? String(comp.suggestion) : '';
+        const isCheckedVal = (comp && comp.is_checked === false) ? 'false' : 'true';
+        const proceedVal = (comp && (comp.proceed === false || comp.proceed === 'false')) ? 'false' : 'true';
+
+        const row = document.createElement('div');
+        row.className = 'checklist-row component-row flex items-center gap-2';
+        row.dataset.compIdx = String(cIdx);
+        row.innerHTML = `
+            <span class="checklist-num w-6 h-6 rounded-full bg-[#E7F6EC] text-[#0B7A44] text-[11.5px] font-semibold flex items-center justify-center shrink-0"></span>
+            <input type="hidden" name="records[0][components][${cIdx}][is_checked]" value="${isCheckedVal}">
+            <input type="hidden" name="records[0][components][${cIdx}][proceed]" value="${proceedVal}">
+            <input type="hidden" name="records[0][components][${cIdx}][remark]" value="${escAttr(remarkVal)}">
+            <input type="hidden" name="records[0][components][${cIdx}][suggestion]" value="${escAttr(suggestionVal)}">
+            <input type="text"
+                   name="records[0][components][${cIdx}][name]"
+                   value="${escAttr(nameVal)}"
+                   placeholder="Checklist title..."
+                   class="comp-name-input form-input-field !py-2 flex-1 min-w-0">
+            <input type="text"
+                   name="records[0][components][${cIdx}][description]"
+                   value="${escAttr(descVal)}"
+                   placeholder="Description..."
+                   class="comp-desc-input form-input-field !py-2 flex-[1.2] min-w-0">
+            <button type="button"
+                    title="Remove item"
+                    class="remove-comp-btn w-9 h-9 rounded-[9px] bg-white border border-[#EAEAE9] hover:border-[#FAD2CF] hover:bg-[#FDF2F2] text-[#8E8C89] hover:text-[#D93025] flex items-center justify-center shrink-0 transition-colors cursor-pointer">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        `;
+
+        const titleInput = row.querySelector('.comp-name-input');
+        const descInput = row.querySelector('.comp-desc-input');
+
+        titleInput.addEventListener('input', updateChecklistMeta);
+        titleInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                descInput.focus();
+            }
+        });
+        descInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                appendChecklistRow({}, true);
+            }
         });
 
-        // Load Building Equipment via AJAX
-        function loadBuildingEquipment(buildingId, isOnLoad = false) {
-            if (!buildingId) {
-                $('#equipment_record_card').addClass('hidden');
-                $('#empty_state').removeClass('hidden');
-                currentBuildingEquipment = [];
+        containerEl.appendChild(row);
+        updateChecklistMeta();
+        if (focusTitle) {
+            titleInput.focus();
+        }
+        return row;
+    }
+
+    function showDefaultEmptyState() {
+        $('#equipment_record_card').addClass('hidden');
+        $('#empty_state').removeClass('hidden').html(`
+            <div class="w-11 h-11 rounded-[10px] bg-[#E7F6EC] text-[#0B7A44] flex items-center justify-center mx-auto mb-3">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 21h18"></path>
+                    <path d="M5 21V7l8-4v18"></path>
+                    <path d="M19 21V11l-6-4"></path>
+                </svg>
+            </div>
+            <h4 class="text-[14px] font-semibold text-[#2B2823] mb-1">Select a Building</h4>
+            <p class="text-[12.5px] text-[#716F6C] max-w-xs mx-auto leading-relaxed">
+                Choose a building above to load active equipment and update the maintenance checklist.
+            </p>
+        `);
+    }
+
+    let previousBuildingId = $('#building_select').val() || '';
+
+    if (previousBuildingId) {
+        loadBuildingEquipment(previousBuildingId, true);
+    }
+
+    $('#building_select').on('change', function () {
+        const buildingId = $(this).val() || '';
+        if (buildingId === previousBuildingId) return;
+
+        const hasData = ($('#work_description').val() || '').trim() !== '' || ($('#equipment_select').val() || '') !== '';
+        if (hasData) {
+            if (!confirm('Changing the building will reset the equipment record. Do you want to proceed?')) {
+                $(this).val(previousBuildingId);
+                syncCustomDropdownLabel(buildingSelectEl);
                 return;
             }
+        }
 
-            // Show loading placeholder
-            $('#empty_state').removeClass('hidden').html(`
-                <div class="text-gray-400 mb-3">
-                    <i class="fas fa-spinner fa-spin text-3xl text-indigo-500"></i>
-                </div>
-                <h4 class="text-sm font-semibold text-gray-700">Loading Building Assets...</h4>
-            `);
+        previousBuildingId = buildingId;
+        loadBuildingEquipment(buildingId, false);
+    });
 
-            $.ajax({
-                url: '{% url "backend:get_building_equipment" %}',
-                type: 'GET',
-                data: { building_id: buildingId },
-                success: function (response) {
-                    currentBuildingEquipment = response.equipment || [];
+    function loadBuildingEquipment(buildingId, isOnLoad) {
+        if (!buildingId) {
+            showDefaultEmptyState();
+            return;
+        }
 
-                    if (currentBuildingEquipment.length > 0) {
-                        $('#empty_state').addClass('hidden');
-                        $('#equipment_record_card').removeClass('hidden');
+        $('#empty_state').removeClass('hidden').html(`
+            <div class="w-11 h-11 rounded-[10px] bg-[#E7F6EC] text-[#0B7A44] flex items-center justify-center mx-auto mb-3">
+                <i class="fas fa-spinner fa-spin text-lg"></i>
+            </div>
+            <h4 class="text-[14px] font-semibold text-[#2B2823]">Loading Building Equipment...</h4>
+        `);
 
-                        // Rebuild equipment dropdown options
-                        let eqOptions = '<option value="">Select Equipment</option>';
-                        currentBuildingEquipment.forEach(item => {
-                            eqOptions += `<option value="${item.id}">${item.display_name || item.equipment_id}</option>`;
-                        });
-                        $('#equipment_select').html(eqOptions).trigger('change');
+        $.ajax({
+            url: '{% url "backend:get_building_equipment" %}',
+            type: 'GET',
+            data: { building_id: buildingId },
+            success: function (response) {
+                const equipmentList = response.equipment || [];
 
-                        // If returning from validation error or database load, pre-populate the static fields
-                        if (isOnLoad && submittedRecords && submittedRecords.length > 0) {
-                            const rec = submittedRecords[0];
-                            if (rec.id) {
-                                $('#record_id').val(rec.id);
-                            }
-                            if (rec.equipment_id) {
-                                $('#equipment_select').val(rec.equipment_id).trigger('change');
-                            }
-                            if (rec.record_type) {
-                                $('#record_type_select').val(rec.record_type);
-                            }
-                            if (rec.technician_id) {
-                                $('#technician_select').val(rec.technician_id).trigger('change');
-                            }
-                            if (rec.work_description) {
-                                $('#work_description').val(rec.work_description);
-                            }
-                            
-                            // Load components
-                            if (rec.components && rec.components.length > 0) {
-                                $('#components_container').empty();
-                                rec.components.forEach((comp, c_idx) => {
-                                    addComponentRow(c_idx, comp, comp.is_checked);
-                                });
-                            } else if (rec.equipment_id) {
-                                loadEquipmentComponents(rec.equipment_id);
-                            }
-                            submittedRecords = []; // Clear
+                if (equipmentList.length > 0) {
+                    $('#empty_state').addClass('hidden');
+                    $('#equipment_record_card').removeClass('hidden');
+
+                    let eqOptions = '<option value="">Select equipment...</option>';
+                    equipmentList.forEach(function (item) {
+                        eqOptions += `<option value="${item.id}">${escAttr(item.display_name || item.equipment_id)}</option>`;
+                    });
+                    $('#equipment_select').html(eqOptions);
+
+                    if (isOnLoad && submittedRecords && submittedRecords.length > 0) {
+                        const rec = submittedRecords[0];
+                        submittedRecords = [];
+
+                        if (rec.id) {
+                            $('#record_id').val(String(rec.id));
+                        }
+                        if (rec.equipment_id) {
+                            $('#equipment_select').val(String(rec.equipment_id));
+                        }
+                        if (rec.record_type) {
+                            $('#record_type_select').val(rec.record_type);
+                        }
+                        if (rec.technician_id) {
+                            $('#technician_select').val(String(rec.technician_id));
                         } else {
-                            // Reset/clear fields if new building selection
-                            if (!isOnLoad) {
-                                $('#work_description').val('');
-                                $('#components_container').html('<div class="text-xs text-gray-400 italic">No equipment selected or components not loaded yet.</div>');
-                                $('#technician_select').val('').trigger('change');
-                                $('#record_id').val('');
-                            }
+                            $('#technician_select').val('');
+                        }
+                        syncCustomDropdownLabel(techSelectEl);
+                        setTimeout(function () { syncCustomDropdownLabel(techSelectEl); }, 0);
+
+                        if (rec.work_description) {
+                            $('#work_description').val(rec.work_description);
+                        }
+
+                        $(containerEl).empty();
+                        nextCompIdx = 0;
+                        if (rec.components && rec.components.length > 0) {
+                            rec.components.forEach(function (comp) {
+                                appendChecklistRow(comp, false);
+                            });
+                        } else if (rec.equipment_id) {
+                            loadEquipmentComponents(rec.equipment_id);
+                        } else {
+                            appendChecklistRow({}, false);
                         }
                     } else {
-                        $('#equipment_record_card').addClass('hidden');
-                        $('#empty_state').removeClass('hidden').html(`
-                            <div class="text-amber-500 mb-3">
-                                <i class="fas fa-exclamation-triangle text-3xl"></i>
-                            </div>
-                            <h4 class="text-sm font-semibold text-gray-700">No Equipment Found</h4>
-                            <p class="text-xs text-gray-500 max-w-sm mx-auto">This building does not have any active equipment. Please configure equipment first.</p>
-                        `);
+                        $('#record_id').val('');
+                        $('#work_description').val('');
+                        $('#technician_select').val('');
+                        syncCustomDropdownLabel(techSelectEl);
+                        setTimeout(function () { syncCustomDropdownLabel(techSelectEl); }, 0);
+                        $(containerEl).empty();
+                        nextCompIdx = 0;
+                        appendChecklistRow({}, false);
                     }
-                },
-                error: function () {
+                } else {
                     $('#equipment_record_card').addClass('hidden');
                     $('#empty_state').removeClass('hidden').html(`
-                        <div class="text-red-500 mb-3">
-                            <i class="fas fa-times-circle text-3xl"></i>
+                        <div class="w-11 h-11 rounded-[10px] bg-[#FEF7E0] text-[#B07200] flex items-center justify-center mx-auto mb-3">
+                            <i class="fas fa-exclamation-triangle text-lg"></i>
                         </div>
-                        <h4 class="text-sm font-semibold text-red-600">Error Loading Assets</h4>
-                        <p class="text-xs text-gray-500">Something went wrong. Please refresh the page and try again.</p>
+                        <h4 class="text-[14px] font-semibold text-[#2B2823] mb-1">No Equipment Found</h4>
+                        <p class="text-[12.5px] text-[#716F6C] max-w-sm mx-auto">
+                            This building does not have any active equipment. Please add equipment first.
+                        </p>
                     `);
                 }
-            });
+            },
+            error: function () {
+                $('#equipment_record_card').addClass('hidden');
+                $('#empty_state').removeClass('hidden').html(`
+                    <div class="w-11 h-11 rounded-[10px] bg-[#FCE8E6] text-[#D93025] flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-times-circle text-lg"></i>
+                    </div>
+                    <h4 class="text-[14px] font-semibold text-[#B3261E] mb-1">Error Loading Equipment</h4>
+                    <p class="text-[12.5px] text-[#716F6C]">Something went wrong. Please refresh the page and try again.</p>
+                `);
+            }
+        });
+    }
+
+    function loadEquipmentComponents(eqId) {
+        if (!eqId) {
+            $(containerEl).empty();
+            nextCompIdx = 0;
+            appendChecklistRow({}, false);
+            return;
         }
 
-        // Helper to load components via AJAX
-        function loadEquipmentComponents(eqId, selectedComps = null) {
-            if (!eqId) {
-                $('#components_container').html('<div class="text-xs text-gray-400 italic">No equipment selected or components not loaded yet.</div>');
-                return;
-            }
-            $('#components_container').html('<div class="text-xs text-gray-500"><i class="fas fa-spinner fa-spin mr-1"></i> Loading components...</div>');
+        $(containerEl).html('<div class="checklist-placeholder text-[12.5px] text-[#716F6C] py-2"><i class="fas fa-spinner fa-spin mr-1.5 text-[#0B7A44]"></i> Loading components checklist...</div>');
+        if (countBadgeEl) countBadgeEl.textContent = '0';
 
-            $.ajax({
-                url: '{% url "backend:get_equipment_components" %}',
-                type: 'GET',
-                data: { equipment_id: eqId },
-                success: function (response) {
-                    $('#components_container').empty();
-                    const components = response.components || [];
-                    if (components.length > 0) {
-                        components.forEach((comp, c_idx) => {
-                            let isChecked = false;
-                            let remark = '';
-                            let suggestion = '';
-                            let proceed = false;
-                            if (selectedComps) {
-                                const matched = selectedComps.find(c => c.name.toLowerCase() === comp.name.toLowerCase());
-                                if (matched) {
-                                    isChecked = matched.is_checked;
-                                    remark = matched.remark || '';
-                                    suggestion = matched.suggestion || '';
-                                    proceed = matched.proceed || false;
-                                }
-                            }
-                            addComponentRow(c_idx, { name: comp.name, remark: remark, suggestion: suggestion, proceed: proceed }, isChecked);
-                        });
-                    } else {
-                        $('#components_container').html('<div class="text-xs text-gray-400 italic">No components pre-configured for this equipment. You can add custom ones below.</div>');
-                    }
-                },
-                error: function () {
-                    $('#components_container').html('<div class="text-xs text-red-500">Error loading components.</div>');
+        $.ajax({
+            url: '{% url "backend:get_equipment_components" %}',
+            type: 'GET',
+            data: { equipment_id: eqId },
+            success: function (response) {
+                $(containerEl).empty();
+                nextCompIdx = 0;
+                const components = response.components || [];
+                if (components.length > 0) {
+                    components.forEach(function (comp) {
+                        appendChecklistRow({
+                            name: comp.name || '',
+                            description: comp.description || '',
+                            is_checked: true,
+                            proceed: true
+                        }, false);
+                    });
+                } else {
+                    appendChecklistRow({}, false);
                 }
-            });
-        }
-
-        // Helper to append a single component row in the checklist
-        function addComponentRow(c_idx, comp, isChecked = false) {
-            // Remove empty/placeholder state if it exists
-            $('#components_container').find('.text-gray-400, .text-red-500, .text-gray-500').remove();
-
-            const proceed = comp.proceed === true || comp.proceed === 'true';
-
-            const compRowHtml = `
-                <div class="component-row flex flex-col md:flex-row items-center gap-3 p-3 bg-slate-50/50 rounded-xl border border-slate-100 hover:border-slate-200 transition-all duration-200" data-comp-idx="${c_idx}">
-                    <!-- Checkbox + Label -->
-                    <div class="w-full md:w-1/4 flex items-center gap-3">
-                        <input type="checkbox" name="records[0][components][${c_idx}][is_checked]" id="comp_0_${c_idx}" class="w-4 h-4 text-[#4354a3] border-gray-300 rounded focus:ring-[#4354a3]/20" ${isChecked ? 'checked' : ''}>
-                        <label for="comp_0_${c_idx}" class="text-xs font-semibold text-gray-700 select-none cursor-pointer break-all">${comp.name}</label>
-                        <input type="hidden" name="records[0][components][${c_idx}][name]" value="${comp.name}">
-                    </div>
-                    <!-- Proceed (Yes/No) Toggle Buttons -->
-                    <div class="w-full md:w-auto flex items-center gap-1.5 shrink-0">
-                        <div class="flex items-center border border-slate-200 rounded-lg p-0.5 bg-slate-100/50">
-                            <button type="button" class="proceed-btn-yes px-2.5 py-1 rounded-md text-[10px] font-bold transition-all uppercase tracking-wider ${proceed ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-400 hover:text-slate-600'}" data-value="true">Yes</button>
-                            <button type="button" class="proceed-btn-no px-2.5 py-1 rounded-md text-[10px] font-bold transition-all uppercase tracking-wider ${!proceed ? 'bg-rose-500 text-white shadow-sm' : 'text-slate-400 hover:text-slate-600'}" data-value="false">No</button>
-                            <input type="hidden" name="records[0][components][${c_idx}][proceed]" class="proceed-input" value="${proceed ? 'true' : 'false'}">
-                        </div>
-                    </div>
-                    <!-- Remark Input -->
-                    <div class="w-full md:w-1/4">
-                        <input type="text" name="records[0][components][${c_idx}][remark]" value="${comp.remark || ''}" placeholder="Remark (optional)" class="w-full border border-slate-200 rounded-lg px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-indigo-100/50 focus:border-indigo-400 transition-all">
-                    </div>
-                    <!-- Suggestion Input -->
-                    <div class="w-full md:w-1/5">
-                        <input type="text" name="records[0][components][${c_idx}][suggestion]" value="${comp.suggestion || ''}" placeholder="Suggestion (optional)" class="w-full border border-slate-200 rounded-lg px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-indigo-100/50 focus:border-indigo-400 transition-all">
-                    </div>
-                    <!-- Delete Action -->
-                    <div class="w-auto ml-auto md:ml-0">
-                        <button type="button" class="remove-comp-btn text-gray-400 hover:text-red-500 p-1 rounded-lg hover:bg-red-50 transition-colors">
-                            <i class="fas fa-trash-alt text-sm"></i>
-                        </button>
-                    </div>
-                </div>
-            `;
-            $('#components_container').append(compRowHtml);
-        }
-
-        // Handle equipment change
-        $('#equipment_select').on('change', function () {
-            const eqId = $(this).val();
-            // Don't trigger loading components if we're in the middle of pre-populating records
-            if (submittedRecords && submittedRecords.length > 0) return;
-            loadEquipmentComponents(eqId);
-        });
-
-        // Handle adding a custom component
-        $('#add_custom_comp_btn').on('click', function () {
-            const input = $('#new_component_name');
-            const compName = input.val().trim();
-
-            if (!compName) {
-                alert("Please enter a component name.");
-                return;
-            }
-
-            // Find max c_idx currently in the container
-            let max_c_idx = -1;
-            $('#components_container .component-row').each(function () {
-                const c_idx = parseInt($(this).data('comp-idx'));
-                if (c_idx > max_c_idx) {
-                    max_c_idx = c_idx;
-                }
-            });
-            const next_c_idx = max_c_idx + 1;
-
-            addComponentRow(next_c_idx, { name: compName }, true); // Checked by default when added manually
-            input.val(''); // Clear input
-        });
-
-        // Handle component removal
-        $(document).on('click', '.remove-comp-btn', function () {
-            const row = $(this).closest('.component-row');
-            row.remove();
-
-            // If empty, show placeholder
-            if ($('#components_container .component-row').length === 0) {
-                $('#components_container').html('<div class="text-xs text-gray-400 italic">No components pre-configured for this equipment. You can add custom ones below.</div>');
+            },
+            error: function () {
+                $(containerEl).empty();
+                nextCompIdx = 0;
+                appendChecklistRow({}, false);
             }
         });
+    }
 
-        // Handle Proceed button clicks (Yes/No toggle)
-        $(document).on('click', '.proceed-btn-yes, .proceed-btn-no', function () {
-            const btn = $(this);
-            const parent = btn.closest('.flex'); // The toggle container
-            const input = parent.find('.proceed-input');
-            const isYes = btn.hasClass('proceed-btn-yes');
-
-            input.val(isYes ? 'true' : 'false');
-
-            const yesBtn = parent.find('.proceed-btn-yes');
-            const noBtn = parent.find('.proceed-btn-no');
-
-            if (isYes) {
-                yesBtn.removeClass('text-slate-400 hover:text-slate-600').addClass('bg-emerald-500 text-white shadow-sm');
-                noBtn.removeClass('bg-rose-500 text-white shadow-sm').addClass('text-slate-400 hover:text-slate-600');
-            } else {
-                noBtn.removeClass('text-slate-400 hover:text-slate-600').addClass('bg-rose-500 text-white shadow-sm');
-                yesBtn.removeClass('bg-emerald-500 text-white shadow-sm').addClass('text-slate-400 hover:text-slate-600');
-            }
-        });
-
-        // Form submit validation
-        $('form').on('submit', function (e) {
-            const buildingId = $('#building_select').val();
-            const equipmentId = $('#equipment_select').val();
-            const workDesc = $('#work_description').val().trim();
-
-            if (!buildingId) {
-                alert('Please select a building.');
-                $('#building_select').select2('open');
-                e.preventDefault();
-                return false;
-            }
-            if ($('#equipment_record_card').hasClass('hidden') || !equipmentId) {
-                alert('Please select an equipment for this maintenance session.');
-                $('#equipment_select').select2('open');
-                e.preventDefault();
-                return false;
-            }
-            if (!workDesc) {
-                alert('Please enter a work description / issue.');
-                $('#work_description').focus();
-                e.preventDefault();
-                return false;
-            }
-        });
+    $('#equipment_select').on('change', function () {
+        loadEquipmentComponents($(this).val());
     });
-    </script>
+
+    $('#addChecklistItemBtn').on('click', function () {
+        appendChecklistRow({}, true);
+    });
+
+    $(document).on('click', '.remove-comp-btn', function () {
+        const rows = containerEl ? containerEl.querySelectorAll('.checklist-row') : [];
+        const row = this.closest('.checklist-row');
+        if (!row) return;
+        if (rows.length <= 1) {
+            const titleInp = row.querySelector('.comp-name-input');
+            const descInp = row.querySelector('.comp-desc-input');
+            if (titleInp) titleInp.value = '';
+            if (descInp) descInp.value = '';
+            updateChecklistMeta();
+            if (titleInp) titleInp.focus();
+            return;
+        }
+        row.remove();
+        updateChecklistMeta();
+    });
+
+    $('#maintenanceForm').on('submit', function (e) {
+        const buildingId = $('#building_select').val();
+        const equipmentId = $('#equipment_select').val();
+        const workDesc = ($('#work_description').val() || '').trim();
+
+        if (!buildingId) {
+            alert('Please select a building.');
+            e.preventDefault();
+            return false;
+        }
+        if ($('#equipment_record_card').hasClass('hidden') || !equipmentId) {
+            alert('Please select an equipment for this maintenance schedule.');
+            $('#equipment_select').focus();
+            e.preventDefault();
+            return false;
+        }
+        if (!workDesc) {
+            alert('Please enter a work description / issue.');
+            $('#work_description').focus();
+            e.preventDefault();
+            return false;
+        }
+    });
+});
+</script>
 {% endblock %}

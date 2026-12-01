@@ -214,7 +214,13 @@
         </div>
     </div>
 
-    <div class="flex items-center gap-2 w-full sm:w-auto shrink-0">
+    <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
+        {% if linked_ticket %}
+            <a href="{% url 'backend:ticket_detail' linked_ticket.id %}"
+               class="inline-flex items-center justify-center gap-1.5 h-[38px] px-3.5 rounded-[8px] bg-white border border-[#EAEAE9] text-[12.5px] sm:text-[13px] font-medium text-[#2B2823] hover:bg-[#F7F7F6] shadow-[0_1px_2px_rgba(0,0,0,0.03)] whitespace-nowrap transition-colors">
+                <span class="mnt-mono">Ticket #{{ linked_ticket.id }}</span>
+            </a>
+        {% endif %}
         {% if equipment %}
             <a href="{% url 'backend:equipment_detail' equipment.id %}"
                class="flex-1 sm:flex-none inline-flex items-center justify-center h-[38px] px-3.5 sm:px-4 rounded-[8px] bg-white border border-[#EAEAE9] text-[12.5px] sm:text-[13px] font-medium text-[#2B2823] hover:bg-[#F7F7F6] shadow-[0_1px_2px_rgba(0,0,0,0.03)] whitespace-nowrap transition-colors">
@@ -227,13 +233,22 @@
             </a>
         {% endif %}
         <a href="{% url 'backend:maintenance_update' obj.id %}"
-           class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 h-[38px] px-3.5 sm:px-4 rounded-[8px] bg-[#0B7A44] hover:bg-[#08683A] text-white text-[12.5px] sm:text-[13px] font-semibold shadow-[0_1px_2px_rgba(11,122,68,0.2)] whitespace-nowrap transition-colors">
+           class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 h-[38px] px-3.5 sm:px-4 rounded-[8px] bg-white border border-[#EAEAE9] text-[12.5px] sm:text-[13px] font-medium text-[#2B2823] hover:bg-[#F7F7F6] shadow-[0_1px_2px_rgba(0,0,0,0.03)] whitespace-nowrap transition-colors">
             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                 <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
             </svg>
             <span>Edit Session</span>
         </a>
+        {% if can_assign_technician %}
+            {% if not session_record or session_record.maintainance_status != 'completed' %}
+                <button type="button"
+                        onclick="openAssignMaintTechModal()"
+                        class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 h-[38px] px-3.5 sm:px-4 rounded-[8px] bg-[#0B7A44] hover:bg-[#08683A] text-white text-[12.5px] sm:text-[13px] font-semibold shadow-[0_1px_2px_rgba(11,122,68,0.2)] whitespace-nowrap transition-colors cursor-pointer">
+                    <span>{% if session_record and session_record.assigned_to %}Change Technician{% else %}+ Assign Technician{% endif %}</span>
+                </button>
+            {% endif %}
+        {% endif %}
     </div>
 </div>
 {% endblock %}
@@ -319,6 +334,26 @@
                                 {{ session_date|date:"d F Y"|default:"Not logged yet" }}
                             </span>
                         </div>
+
+                        <div class="detail-row">
+                            <span class="detail-label">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                                    <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="8.5" cy="7" r="4"></circle>
+                                    <polyline points="17 11 19 13 23 9"></polyline>
+                                </svg>
+                                <span>Assigned Tech :</span>
+                            </span>
+                            <span class="detail-value">
+                                {% if session_record and session_record.assigned_to %}
+                                    <a href="{% url 'backend:technician_details' session_record.assigned_to.id %}?tab=tasks" class="text-[#0B7A44] font-semibold hover:underline">
+                                        {{ session_record.assigned_to.display_name }}
+                                    </a>
+                                {% else %}
+                                    <span class="text-[#8E8C89] italic">Unassigned</span>
+                                {% endif %}
+                            </span>
+                        </div>
                     </div>
 
                     <!-- Column 2 -->
@@ -381,6 +416,30 @@
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#E7F6EC] text-[#0B7A44]">Active</span>
                                 {% else %}
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#FCE8E6] text-[#C5221F]">Inactive</span>
+                                {% endif %}
+                            </span>
+                        </div>
+
+                        <div class="detail-row">
+                            <span class="detail-label">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                                    <path d="M9 11l3 3L22 4"></path>
+                                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                                </svg>
+                                <span>Linked Ticket :</span>
+                            </span>
+                            <span class="detail-value">
+                                {% if linked_ticket %}
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <a href="{% url 'backend:ticket_detail' linked_ticket.id %}" class="mnt-mono font-semibold text-[#0B7A44] hover:underline">
+                                            #{{ linked_ticket.id }}
+                                        </a>
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F0F0EE] text-[#4A4947]">
+                                            {{ linked_ticket.get_status_display }}
+                                        </span>
+                                    </div>
+                                {% else %}
+                                    <span class="text-[#8E8C89] italic">Not created yet</span>
                                 {% endif %}
                             </span>
                         </div>
@@ -640,4 +699,90 @@
         {% endif %}
     </div>
 </div>
+
+<!-- ASSIGN TECHNICIAN MODAL -->
+<div id="assignMaintTechModal"
+     class="hidden fixed inset-0 z-[100] bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-4"
+     onclick="if (event.target === this) closeAssignMaintTechModal();">
+    <div class="w-full max-w-md rounded-[12px] bg-white border border-[#EAEAE9] shadow-xl overflow-visible">
+        <div class="px-5 py-4 border-b border-[#EFEFED] flex items-center justify-between rounded-t-[12px]">
+            <div>
+                <h3 class="text-[16px] font-semibold text-[#2B2823]">
+                    {% if session_record and session_record.assigned_to %}Change Assigned Technician{% else %}Assign Technician to Schedule{% endif %}
+                </h3>
+                <p class="text-[12px] text-[#716F6C] mt-0.5">
+                    The session checklist will sync directly to the technician's task queue.
+                </p>
+            </div>
+            <button type="button" onclick="closeAssignMaintTechModal()" class="text-[#8E8C89] hover:text-[#2B2823] text-xl leading-none px-1 cursor-pointer">&times;</button>
+        </div>
+        <form method="POST" action="{% url 'backend:maintenance_detail' obj.id %}" class="p-5 space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="assign_technician">
+            {% if session_record %}
+                <input type="hidden" name="record_id" value="{{ session_record.id }}">
+            {% endif %}
+            <div>
+                <label for="maintAssignTechSelect" class="block text-[13px] font-medium text-[#2B2823] mb-1.5">
+                    Select Technician <span class="text-[#D93025]">*</span>
+                </label>
+                <select name="technician_id"
+                        id="maintAssignTechSelect"
+                        data-searchable="true"
+                        data-full-width="true"
+                        data-no-autosubmit="true"
+                        data-placeholder="Choose a technician..."
+                        data-search-placeholder="Search technicians"
+                        required
+                        class="w-full h-[40px] rounded-[8px] border border-[#EAEAE9] bg-white px-3 text-[13.5px] text-[#2B2823] focus:outline-none focus:border-[#0B7A44]">
+                    <option value="" disabled {% if not session_record or not session_record.assigned_to_id %}selected{% endif %}>Choose a technician...</option>
+                    {% for t in technicians %}
+                        <option value="{{ t.id }}" {% if session_record and session_record.assigned_to_id == t.id %}selected{% endif %}>
+                            {{ t.display_name }}{% if t.phone %} — {{ t.phone }}{% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button" onclick="closeAssignMaintTechModal()" class="px-4 py-2 rounded-[8px] bg-white border border-[#EAEAE9] text-[13px] font-medium text-[#4A4947] hover:bg-[#F7F7F6] cursor-pointer">
+                    Cancel
+                </button>
+                <button type="submit" class="px-4 py-2 rounded-[8px] bg-[#0B7A44] hover:bg-[#08683A] text-white text-[13px] font-semibold cursor-pointer">
+                    Assign &amp; Sync Task
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function openAssignMaintTechModal() {
+        const modal = document.getElementById('assignMaintTechModal');
+        if (modal) {
+            modal.classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+            const trigger = modal.querySelector('.ov-dropdown-trigger');
+            const sel = document.getElementById('maintAssignTechSelect');
+            const focusTarget = trigger || sel;
+            if (focusTarget) setTimeout(() => focusTarget.focus(), 40);
+        }
+    }
+    function closeAssignMaintTechModal() {
+        const modal = document.getElementById('assignMaintTechModal');
+        if (modal) {
+            modal.classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        }
+    }
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            const modal = document.getElementById('assignMaintTechModal');
+            if (modal && !modal.classList.contains('hidden')) {
+                closeAssignMaintTechModal();
+            }
+        }
+    });
+</script>
 {% endblock %}

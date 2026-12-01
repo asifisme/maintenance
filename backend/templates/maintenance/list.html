@@ -195,8 +195,9 @@
                 <h2 class="text-[16px] font-semibold text-[#2B2823] tracking-[-0.01em]">Test Automation</h2>
             </div>
 
-            <form method="get" action="{% url 'backend:maintenance' %}" class="flex flex-wrap items-center gap-2.5">
-                <input type="hidden" name="generate_due" value="1">
+            <form method="post" action="{% url 'backend:maintenance' %}" class="flex flex-wrap items-center gap-2.5">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="generate_due">
                 <label for="pretendTodayInput" class="text-[13px] text-[#716F6C] font-medium">Pretend today is</label>
                 <input type="date"
                        id="pretendTodayInput"
@@ -298,8 +299,10 @@
                                 <td class="text-[#5C5B59] whitespace-nowrap">
                                     {% if data.primary_eq and data.primary_eq.last_maintenance_date %}
                                         {{ data.primary_eq.last_maintenance_date|date:"d M Y" }}
+                                    {% elif data.primary_eq and data.primary_eq.installment_date %}
+                                        <span class="text-[#8E8C89]">Installed {{ data.primary_eq.installment_date|date:"d M Y" }}</span>
                                     {% else %}
-                                        {{ data.created_at|date:"d M Y" }}
+                                        —
                                     {% endif %}
                                 </td>
 

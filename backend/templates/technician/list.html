@@ -189,6 +189,26 @@
         color: #FFFFFF !important;
         font-weight: 600;
     }
+
+    /* Action 3-dots circular button */
+    .tech-action-circle-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: 9999px;
+        background-color: #FFFFFF;
+        border: 1px solid #EAEAE9;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #5C5B59;
+        cursor: pointer;
+        transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+    .tech-action-circle-btn:hover {
+        background-color: #F7F7F6;
+        border-color: #D8D7D5;
+        color: #2B2823;
+    }
 </style>
 {% endblock %}
 
@@ -404,34 +424,57 @@
                                     {{ obj.created_at|date:"d F Y" }}
                                 </td>
 
-                                <!-- Action Buttons (View + Edit + Delete) -->
-                                <td>
-                                    <div class="flex items-center justify-center gap-1.5">
-                                        <a href="{% url 'backend:technician_details' obj.id %}"
-                                           class="w-7 h-7 rounded-[6px] border border-[#E5E5E3] bg-[#FAFAFA] hover:bg-[#EAEAE8] flex items-center justify-center text-[#5C5B59] hover:text-[#0B7A44] transition-colors"
-                                           title="View Technician Details">
-                                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                                                <circle cx="12" cy="12" r="3"></circle>
+                                <!-- Action (3-Dots Circle Button with Popup Dropdown) -->
+                                <td class="text-center">
+                                    <div class="relative inline-block text-left" data-menu-wrap>
+                                        <button type="button"
+                                                data-menu-btn
+                                                class="tech-action-circle-btn"
+                                                aria-label="Actions"
+                                                aria-expanded="false">
+                                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                                                <circle cx="12" cy="5" r="1.75" />
+                                                <circle cx="12" cy="12" r="1.75" />
+                                                <circle cx="12" cy="19" r="1.75" />
                                             </svg>
-                                        </a>
-                                        <a href="{% url 'backend:technician_update' obj.id %}"
-                                           class="w-7 h-7 rounded-[6px] border border-[#E5E5E3] bg-[#FAFAFA] hover:bg-[#EAEAE8] flex items-center justify-center text-[#5C5B59] hover:text-[#0B7A44] transition-colors"
-                                           title="Edit Technician">
-                                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                                            </svg>
-                                        </a>
-                                        <a href="{% url 'backend:technician_delete' obj.id %}"
-                                           onclick="return confirm('Are you sure you want to delete this technician?');"
-                                           class="w-7 h-7 rounded-[6px] border border-[#FAD2CF] bg-[#FDF2F2] hover:bg-[#FCE8E6] flex items-center justify-center text-[#D93025] hover:text-red-700 transition-colors"
-                                           title="Delete Technician">
-                                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                                <polyline points="3 6 5 6 21 6"></polyline>
-                                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                            </svg>
-                                        </a>
+                                        </button>
+                                        <div data-menu class="hidden py-1.5 w-44 text-left rounded-lg bg-white shadow-xl border border-[#EAEAE9] z-50" role="menu">
+                                            <!-- View Details -->
+                                            <a href="{% url 'backend:technician_details' obj.id %}"
+                                               class="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#2B2823] hover:bg-[#F7F7F6] transition-colors"
+                                               role="menuitem">
+                                                <svg class="w-4 h-4 text-[#716F6C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                                    <circle cx="12" cy="12" r="3"></circle>
+                                                </svg>
+                                                <span>View Details</span>
+                                            </a>
+
+                                            <!-- Edit Technician -->
+                                            <a href="{% url 'backend:technician_update' obj.id %}"
+                                               class="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#2B2823] hover:bg-[#F7F7F6] transition-colors"
+                                               role="menuitem">
+                                                <svg class="w-4 h-4 text-[#716F6C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                                </svg>
+                                                <span>Edit Technician</span>
+                                            </a>
+
+                                            <div class="my-1 border-t border-[#F2F2F0]"></div>
+
+                                            <!-- Delete Technician -->
+                                            <a href="{% url 'backend:technician_delete' obj.id %}"
+                                               onclick="return confirm('Are you sure you want to delete this technician?');"
+                                               class="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#D93025] hover:bg-[#FDF2F2] transition-colors"
+                                               role="menuitem">
+                                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                </svg>
+                                                <span>Delete Technician</span>
+                                            </a>
+                                        </div>
                                     </div>
                                 </td>
                             </tr>

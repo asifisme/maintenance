@@ -125,7 +125,7 @@
     <svg class="w-3.5 h-3.5 text-[#9E9D9B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
     </svg>
-    <a href="{% url 'backend:service_history' %}" class="px-3 py-1 rounded-[6px] bg-[#EAEAE8] text-[#5C5B59] font-medium hover:bg-[#E0E0DF] transition-colors shrink-0">
+    <a href="{% if is_technician_portal %}{% url 'backend:technician_details' portal_technician.id %}?tab=history{% else %}{% url 'backend:service_history' %}{% endif %}" class="px-3 py-1 rounded-[6px] bg-[#EAEAE8] text-[#5C5B59] font-medium hover:bg-[#E0E0DF] transition-colors shrink-0">
         Service History
     </a>
     <svg class="w-3.5 h-3.5 text-[#9E9D9B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -141,7 +141,7 @@
 {% block page_header %}
 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4">
     <div class="flex items-center gap-3 flex-wrap">
-        <a href="{% url 'backend:service_history' %}"
+        <a href="{% if is_technician_portal %}{% url 'backend:technician_details' portal_technician.id %}?tab=history{% else %}{% url 'backend:service_history' %}{% endif %}"
            class="w-9 h-9 rounded-[8px] bg-white border border-[#EAEAE9] flex items-center justify-center text-[#5C5B59] hover:text-[#2B2823] hover:bg-[#F7F7F6] transition-colors shrink-0"
            title="Back to Service History">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -172,21 +172,29 @@
     </div>
 
     <div class="flex items-center gap-2 shrink-0 flex-wrap">
-        {% if record.equipment %}
-            <a href="{% url 'backend:equipment_detail' record.equipment.id %}"
-               class="inline-flex items-center justify-center px-4 py-2 rounded-[8px] bg-white border border-[#EAEAE9] text-[13.5px] font-medium text-[#2B2823] hover:bg-[#F7F7F6] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors">
-                Equipment Profile
-            </a>
+        {% if not is_technician_portal %}
+            {% if record.equipment %}
+                <a href="{% url 'backend:equipment_detail' record.equipment.id %}"
+                   class="inline-flex items-center justify-center px-4 py-2 rounded-[8px] bg-white border border-[#EAEAE9] text-[13.5px] font-medium text-[#2B2823] hover:bg-[#F7F7F6] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors">
+                    Equipment Profile
+                </a>
+            {% endif %}
+            {% if record.maintenance %}
+                <a href="{% url 'backend:maintenance_detail' record.maintenance.id %}"
+                   class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-[8px] bg-[#0B7A44] hover:bg-[#08683A] text-white text-[13.5px] font-semibold shadow-[0_1px_2px_rgba(11,122,68,0.2)] transition-colors">
+                    <span>View Session</span>
+                </a>
+            {% elif record.ticket %}
+                <a href="{% url 'backend:ticket_detail' record.ticket.id %}"
+                   class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-[8px] bg-[#0B7A44] hover:bg-[#08683A] text-white text-[13.5px] font-semibold shadow-[0_1px_2px_rgba(11,122,68,0.2)] transition-colors">
+                    <span>View Ticket #{{ record.ticket.id }}</span>
+                </a>
+            {% endif %}
         {% endif %}
-        {% if record.maintenance %}
-            <a href="{% url 'backend:maintenance_detail' record.maintenance.id %}"
-               class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-[8px] bg-[#0B7A44] hover:bg-[#08683A] text-white text-[13.5px] font-semibold shadow-[0_1px_2px_rgba(11,122,68,0.2)] transition-colors">
-                <span>View Session</span>
-            </a>
-        {% elif record.ticket %}
-            <a href="{% url 'backend:ticket_detail' record.ticket.id %}"
-               class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-[8px] bg-[#0B7A44] hover:bg-[#08683A] text-white text-[13.5px] font-semibold shadow-[0_1px_2px_rgba(11,122,68,0.2)] transition-colors">
-                <span>View Ticket #{{ record.ticket.id }}</span>
+        {% if record.ticket and record.assigned_to %}
+            <a href="{% url 'backend:technician_task_detail' record.assigned_to.id record.ticket.id %}"
+               class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-[8px] bg-white border border-[#CEEAD6] text-[#0B7A44] hover:bg-[#E7F6EC] text-[13.5px] font-semibold transition-colors">
+                <span>Technician Task Checklist</span>
             </a>
         {% endif %}
     </div>

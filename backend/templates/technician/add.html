@@ -159,7 +159,7 @@
 
         <!-- Inner Frame (#F3F3F3) -->
         <div class="wizard-inner-frame">
-            <form method="POST" action="{% url 'backend:technician_add' %}" class="space-y-4">
+            <form id="technicianAddForm" method="POST" action="{% url 'backend:technician_add' %}" class="space-y-4">
                 {% csrf_token %}
 
                 <!-- Row 1: First Name & Last Name -->
@@ -171,6 +171,7 @@
                         <input type="text"
                                id="inputTechFirstName"
                                name="first_name"
+                               value="{{ form_data.first_name|default:'' }}"
                                placeholder="Enter first name"
                                class="form-input-field"
                                required
@@ -183,6 +184,7 @@
                         <input type="text"
                                id="inputTechLastName"
                                name="last_name"
+                               value="{{ form_data.last_name|default:'' }}"
                                placeholder="Enter last name"
                                class="form-input-field"
                                required>
@@ -198,6 +200,7 @@
                         <input type="email"
                                id="inputTechEmail"
                                name="email"
+                               value="{{ form_data.email|default:'' }}"
                                placeholder="technician@example.com"
                                class="form-input-field"
                                required>
@@ -209,6 +212,7 @@
                         <input type="tel"
                                id="inputTechPhone"
                                name="phone_number"
+                               value="{{ form_data.phone_number|default:'' }}"
                                inputmode="tel"
                                pattern="[0-9+\-\s()]{7,20}"
                                title="Enter a valid phone number (7–15 digits)"
@@ -218,21 +222,107 @@
                     </div>
                 </div>
 
-                <!-- Row 3: Optional Linked User Account -->
-                {% if users %}
-                <div>
-                    <label for="inputTechUser" class="form-label">
-                        User Account <span class="text-[12px] font-normal text-[#716F6C]">(Optional)</span>
-                    </label>
-                    <select id="inputTechUser" name="user_id" class="form-select-field">
-                        <option value="">-- No User Account --</option>
-                        {% for user in users %}
-                            <option value="{{ user.id }}">{{ user.get_full_name|default:user.username }} ({{ user.email }})</option>
-                        {% endfor %}
-                    </select>
-                    <p class="text-[12px] text-[#9D9C9A] mt-1">Optionally link an existing system user account.</p>
+                <!-- Row 3: Login Credentials -->
+                <div class="pt-4 border-t border-[#E6E6E4] space-y-4">
+                    <div>
+                        <h3 class="text-[13.5px] font-bold text-[#2B2823]">Login Credentials</h3>
+                        <p class="text-[12px] text-[#716F6C] mt-0.5">Technician will sign in using this username and password to access their profile and tasks.</p>
+                    </div>
+
+                    <div>
+                        <label for="inputTechUsername" class="form-label">
+                            Username <span class="text-[#D93025]">*</span>
+                        </label>
+                        <input type="text"
+                               id="inputTechUsername"
+                               name="username"
+                               value="{{ form_data.username|default:'' }}"
+                               placeholder="e.g. rahim.tech"
+                               pattern="[A-Za-z0-9._@-]{3,150}"
+                               title="3-150 characters: letters, numbers, or . _ @ -"
+                               autocomplete="off"
+                               class="form-input-field"
+                               required>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="inputTechPassword" class="form-label">
+                                Password <span class="text-[#D93025]">*</span>
+                            </label>
+                            <div class="relative">
+                                <input type="password"
+                                       id="inputTechPassword"
+                                       name="password"
+                                       minlength="6"
+                                       placeholder="Min. 6 characters"
+                                       autocomplete="new-password"
+                                       class="form-input-field !pr-10"
+                                       required>
+                                <button type="button"
+                                        onclick="toggleTechPwdVisibility('inputTechPassword', this)"
+                                        aria-label="Toggle password visibility"
+                                        class="absolute inset-y-0 right-0 px-3 flex items-center text-[#8E8C89] hover:text-[#2B2823] cursor-pointer">
+                                    <i class="far fa-eye text-[13.5px]"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="inputTechConfirmPassword" class="form-label">
+                                Confirm Password <span class="text-[#D93025]">*</span>
+                            </label>
+                            <div class="relative">
+                                <input type="password"
+                                       id="inputTechConfirmPassword"
+                                       name="confirm_password"
+                                       minlength="6"
+                                       placeholder="Re-enter password"
+                                       autocomplete="new-password"
+                                       class="form-input-field !pr-10"
+                                       required>
+                                <button type="button"
+                                        onclick="toggleTechPwdVisibility('inputTechConfirmPassword', this)"
+                                        aria-label="Toggle confirm password visibility"
+                                        class="absolute inset-y-0 right-0 px-3 flex items-center text-[#8E8C89] hover:text-[#2B2823] cursor-pointer">
+                                    <i class="far fa-eye text-[13.5px]"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <p id="passwordMatchError" class="hidden text-[12px] font-medium text-[#D93025]">
+                        Passwords do not match. Please enter the same password in both fields.
+                    </p>
                 </div>
-                {% endif %}
+
+                <!-- Row 3B: Equipment Maintenance PIN -->
+                <div class="pt-4 border-t border-[#E6E6E4] space-y-2.5">
+                    <div>
+                        <h3 class="text-[13.5px] font-bold text-[#2B2823]">Equipment Maintenance PIN</h3>
+                    </div>
+                    <div>
+                        <label for="inputTechPin" class="form-label">
+                            Maintenance Entry PIN (4 Digits) <span class="text-[12px] font-normal text-[#716F6C]">(Optional — auto-generated if left blank)</span>
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <input type="text"
+                                   id="inputTechPin"
+                                   name="maintenance_pin"
+                                   value="{{ form_data.maintenance_pin|default:'' }}"
+                                   maxlength="4"
+                                   inputmode="numeric"
+                                   pattern="[0-9]{4}"
+                                   title="Enter a unique 4-digit numeric PIN (or leave blank to auto-generate)"
+                                   placeholder="Auto-generated if left blank"
+                                   autocomplete="off"
+                                   class="form-input-field tech-mono tracking-[0.2em] font-semibold">
+                            <button type="button"
+                                    onclick="generateRandomTechPin()"
+                                    class="btn-secondary shrink-0 whitespace-nowrap">
+                                Generate
+                            </button>
+                        </div>
+                    </div>
+                </div>
 
                 <!-- Row 4: Skills Selection -->
                 {% if all_skills %}
@@ -243,7 +333,7 @@
                     <div class="bg-white rounded-[13px] border border-[#EAEAE9] p-3 flex flex-wrap gap-2">
                         {% for sk in all_skills %}
                             <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F7F7F6] hover:bg-[#E7F6EC] border border-[#EAEAE9] text-[12.5px] font-medium text-[#2B2823] cursor-pointer transition-colors">
-                                <input type="checkbox" name="skills" value="{{ sk.id }}" class="rounded text-[#0B7A44] focus:ring-[#0B7A44]">
+                                <input type="checkbox" name="skills" value="{{ sk.id }}" {% if sk.id in selected_skill_ids %}checked{% endif %} class="rounded text-[#0B7A44] focus:ring-[#0B7A44]">
                                 <span>{{ sk.name }}</span>
                             </label>
                         {% endfor %}
@@ -260,7 +350,7 @@
                               name="about"
                               rows="4"
                               placeholder="Describe skills, specializations, certifications, etc..."
-                              class="form-textarea-field resize-none"></textarea>
+                              class="form-textarea-field resize-none">{{ form_data.about|default:'' }}</textarea>
                 </div>
 
                 <!-- Footer Actions -->
@@ -276,4 +366,60 @@
         </div>
     </div>
 </div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function generateRandomTechPin() {
+    const inp = document.getElementById('inputTechPin');
+    if (!inp) return;
+    inp.value = String(Math.floor(1000 + Math.random() * 9000));
+    inp.focus();
+}
+
+function toggleTechPwdVisibility(inputId, btn) {
+    const inp = document.getElementById(inputId);
+    if (!inp) return;
+    const isPwd = inp.type === 'password';
+    inp.type = isPwd ? 'text' : 'password';
+    const icon = btn ? btn.querySelector('i') : null;
+    if (icon) {
+        icon.classList.toggle('fa-eye', !isPwd);
+        icon.classList.toggle('fa-eye-slash', isPwd);
+    }
+}
+
+(function () {
+    const form = document.getElementById('technicianAddForm');
+    const pwdInput = document.getElementById('inputTechPassword');
+    const confirmInput = document.getElementById('inputTechConfirmPassword');
+    const errEl = document.getElementById('passwordMatchError');
+    if (!form || !pwdInput || !confirmInput) return;
+
+    function validateMatch() {
+        const p1 = pwdInput.value;
+        const p2 = confirmInput.value;
+        const mismatch = Boolean(p2 && p1 !== p2);
+        if (errEl) errEl.classList.toggle('hidden', !mismatch);
+        confirmInput.setCustomValidity(mismatch ? 'Passwords do not match' : '');
+        return !mismatch;
+    }
+
+    pwdInput.addEventListener('input', validateMatch);
+    confirmInput.addEventListener('input', validateMatch);
+    form.addEventListener('submit', function (e) {
+        if (pwdInput.value !== confirmInput.value) {
+            e.preventDefault();
+            if (errEl) errEl.classList.remove('hidden');
+            confirmInput.focus();
+        }
+    });
+
+    const pinInput = document.getElementById('inputTechPin');
+    if (pinInput) {
+        pinInput.addEventListener('input', function () {
+            this.value = this.value.replace(/[^0-9]/g, '').slice(0, 4);
+        });
+    }
+})();
+</script>
 {% endblock %}

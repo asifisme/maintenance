@@ -187,12 +187,15 @@
     /* Figma Add Equipment Type Popup Modal Styles */
     .eqt-modal-card {
         width: 100%;
-        max-width: 512px;
+        max-width: 680px;
+        max-height: calc(100vh - 32px);
+        display: flex;
+        flex-direction: column;
         border-radius: 13px;
         background-color: #F3F3F3;
         background-clip: padding-box;
         border: 2px solid rgba(255, 255, 255, 0.35);
-        padding: 10px 10px 16px 16px;
+        padding: 12px 14px 16px 16px;
         box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.20), 3px 9px 21px rgba(48, 48, 48, 0.10), 14px 36px 38px rgba(48, 48, 48, 0.09);
         box-sizing: border-box;
     }
@@ -286,6 +289,16 @@
     .eqt-modal-select:focus {
         border-color: #0B7A44;
         box-shadow: 0 0 0 3px rgba(11, 122, 68, 0.08);
+    }
+
+    .eqt-modal-card .ov-dropdown-wrapper.ov-dropdown-full .ov-dropdown-trigger {
+        height: 41px;
+        border-radius: 13px;
+        border: 0.5px solid rgba(240, 240, 240, 0.6);
+        box-shadow: 0 0 6px rgba(135, 135, 135, 0.02), 0 1px 2px rgba(135, 135, 135, 0.09);
+    }
+    .eqt-modal-card .ov-dropdown-wrapper.ov-dropdown-full .ov-dropdown-menu {
+        z-index: 140;
     }
 </style>
 {% endblock %}
@@ -394,12 +407,13 @@
         <!-- Table Inner Container -->
         <div class="eqt-table-inner overflow-hidden">
             <div class="overflow-x-auto custom-scrollbar">
-                <table class="eqt-table min-w-[760px]">
+                <table class="eqt-table min-w-[900px]">
                     <thead>
                         <tr>
                             <th class="rounded-l-[4px]">ID</th>
                             <th>Equipment Type</th>
                             <th>Description</th>
+                            <th>Default Checklist</th>
                             <th>Total Equipment</th>
                             <th>Status</th>
                             <th class="text-center rounded-r-[4px]">Action</th>
@@ -429,8 +443,15 @@
                                 </td>
 
                                 <!-- Description -->
-                                <td class="text-[#716F6C] text-[13px] max-w-sm truncate" title="{{ data.description }}">
+                                <td class="text-[#716F6C] text-[13px] max-w-[220px] truncate" title="{{ data.description }}">
                                     {{ data.description|default:"-" }}
+                                </td>
+
+                                <!-- Default Checklist Count -->
+                                <td>
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#F5F5F4] text-[#716F6C] border border-[#E5E5E3]">
+                                        {{ data.checklist_count|default:"0" }}
+                                    </span>
                                 </td>
 
                                 <!-- Total Equipment Count -->
@@ -467,21 +488,23 @@
                                                 <circle cx="12" cy="19" r="1.75" />
                                             </svg>
                                         </button>
-                                        <div data-menu class="hidden py-1.5 w-44 text-left rounded-lg bg-white shadow-xl border border-[#EAEAE9] z-50" role="menu">
-                                            <!-- Edit Equipment Type (Opens Popup Modal) -->
+                                        <div data-menu class="hidden py-1.5 w-48 text-left rounded-lg bg-white shadow-xl border border-[#EAEAE9] z-50" role="menu">
+                                            <!-- Edit Equipment Type & Default Checklist (Opens Popup Modal) -->
                                             <button type="button"
+                                                    data-edit-eqt-btn
                                                     onclick="openEditEquipmentTypeModal(this)"
                                                     data-url="{% url 'backend:equipment_type_update' data.id %}"
                                                     data-name="{{ data.name|default:'' }}"
                                                     data-description="{{ data.description|default:'' }}"
                                                     data-status="{% if data.is_active %}1{% else %}0{% endif %}"
+                                                    data-checklist="{{ data.checklist_json }}"
                                                     class="w-full flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-left text-[#2B2823] hover:bg-[#F7F7F6] transition-colors cursor-pointer"
                                                     role="menuitem">
                                                 <svg class="w-4 h-4 text-[#716F6C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                                     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                                                     <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
                                                 </svg>
-                                                <span>Edit</span>
+                                                <span>Edit &amp; Checklist</span>
                                             </button>
 
                                             <div class="my-1 border-t border-[#F2F2F0]"></div>
@@ -511,7 +534,7 @@
                             </tr>
                         {% empty %}
                             <tr>
-                                <td colspan="6" class="py-12 text-center text-[#9E9D9B]">
+                                <td colspan="7" class="py-12 text-center text-[#9E9D9B]">
                                     <div class="flex flex-col items-center justify-center gap-2">
                                         <svg class="w-8 h-8 text-[#C7C6C4]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                                             <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
@@ -534,14 +557,14 @@
 </div>
 
 <!-- ═══════════════════════════════════════════════════════════════════════════ -->
-<!-- ADD EQUIPMENT TYPE POPUP MODAL (Matches Figma 512x391 #F3F3F3 Design)       -->
+<!-- ADD / EDIT EQUIPMENT TYPE POPUP MODAL                                       -->
 <!-- ═══════════════════════════════════════════════════════════════════════════ -->
 <div id="addEquipmentTypeModal"
      class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/45 backdrop-blur-[1px]"
      onclick="if (event.target === this) closeAddEquipmentTypeModal();">
     <div class="eqt-modal-card">
         <!-- Header Row -->
-        <div class="flex items-center justify-between mb-3.5">
+        <div class="flex items-center justify-between mb-3 shrink-0">
             <h3 id="equipmentTypeModalTitle" class="text-[18px] font-semibold text-[#2B2823] tracking-tight">Add Equipment Type</h3>
             <button type="button"
                     onclick="closeAddEquipmentTypeModal()"
@@ -555,44 +578,91 @@
         </div>
 
         <!-- Form -->
-        <form method="post" action="{% url 'backend:equipment_type_add' %}" id="addEquipmentTypeModalForm" class="space-y-3.5">
+        <form method="post" action="{% url 'backend:equipment_type_add' %}" id="addEquipmentTypeModalForm" class="flex flex-col min-h-0 flex-1">
             {% csrf_token %}
+            <input type="hidden" name="default_checklist_present" value="1">
 
-            <div>
-                <label for="modalTypeName" class="eqt-modal-label">
-                    Type Name <span class="text-[#D93025]">*</span>
-                </label>
-                <input type="text"
-                       id="modalTypeName"
-                       name="name"
-                       placeholder="Enter type name"
-                       class="eqt-modal-input"
-                       required>
-            </div>
+            <div class="space-y-3.5 overflow-y-auto pr-1 flex-1 min-h-0">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label for="modalTypeName" class="eqt-modal-label">
+                            Type Name <span class="text-[#D93025]">*</span>
+                        </label>
+                        <input type="text"
+                               id="modalTypeName"
+                               name="name"
+                               placeholder="e.g. Lift, HVAC, Generator"
+                               class="eqt-modal-input"
+                               required>
+                    </div>
+                    <div>
+                        <label for="modalTypeStatus" class="eqt-modal-label">
+                            Status
+                        </label>
+                        <select id="modalTypeStatus"
+                                name="is_active"
+                                class="eqt-modal-select"
+                                data-searchable="true"
+                                data-full-width="true"
+                                data-no-autosubmit="true"
+                                data-search-placeholder="Search status">
+                            <option value="1" selected>Active</option>
+                            <option value="0">Inactive</option>
+                        </select>
+                    </div>
+                </div>
 
-            <div>
-                <label for="modalTypeDescription" class="eqt-modal-label">
-                    Description <span class="text-[#D93025]">*</span>
-                </label>
-                <textarea id="modalTypeDescription"
-                          name="description"
-                          placeholder="Enter description"
-                          class="eqt-modal-textarea"
-                          required></textarea>
-            </div>
+                <div>
+                    <label for="modalTypeDescription" class="eqt-modal-label">
+                        Description
+                    </label>
+                    <textarea id="modalTypeDescription"
+                              name="description"
+                              placeholder="Enter description"
+                              class="eqt-modal-textarea !h-[70px]"></textarea>
+                </div>
 
-            <div>
-                <label for="modalTypeStatus" class="eqt-modal-label">
-                    Status
-                </label>
-                <select id="modalTypeStatus" name="is_active" class="eqt-modal-select">
-                    <option value="1" selected>Active</option>
-                    <option value="0">Inactive</option>
-                </select>
+                <!-- Default Checklist Section (Single-row Title + Description) -->
+                <div class="pt-2.5 border-t border-[#E4E4E2] space-y-2.5">
+                    <div class="flex items-center gap-2">
+                        <label for="modalChecklistInput" class="eqt-modal-label !mb-0">
+                            Default Checklist
+                        </label>
+                        <span id="modalChecklistCount" class="inline-flex items-center justify-center min-w-[20px] h-[20px] px-1.5 rounded-full bg-[#E7F6EC] text-[#0B7A44] text-[11px] font-semibold">0</span>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <input type="text"
+                               id="modalChecklistInput"
+                               autocomplete="off"
+                               placeholder="Checklist title..."
+                               class="eqt-modal-input flex-1 min-w-0">
+                        <input type="text"
+                               id="modalChecklistDescInput"
+                               autocomplete="off"
+                               placeholder="Description..."
+                               class="eqt-modal-input flex-[1.2] min-w-0">
+                        <button type="button"
+                                id="btnModalAddChecklist"
+                                class="h-[41px] px-3.5 rounded-[11px] bg-[#0B7A44] hover:bg-[#08683A] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer">
+                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                            </svg>
+                            <span>Add</span>
+                        </button>
+                    </div>
+
+                    <div id="modalChecklistContainer" class="space-y-1.5 max-h-[210px] overflow-y-auto pr-0.5">
+                        <div id="modalChecklistEmpty" class="rounded-[10px] border border-dashed border-[#DADAD7] bg-white/60 px-3 py-2.5 text-center text-[12px] text-[#8E8C89]">
+                            No default checklist items added yet.
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <!-- Footer Buttons -->
-            <div class="pt-2 flex items-center justify-between">
+            <div class="pt-3 mt-2 border-t border-[#E4E4E2] flex items-center justify-between shrink-0">
                 <button type="button"
                         onclick="closeAddEquipmentTypeModal()"
                         class="px-4 py-2 rounded-[8px] bg-white border border-[#EAEAE9] text-[13.5px] font-medium text-[#2B2823] shadow-[0_1px_2px_rgba(0,0,0,0.05)] hover:bg-[#FAFAFA] transition-colors cursor-pointer">
@@ -613,12 +683,132 @@
 <script>
     const EQUIPMENT_TYPE_ADD_URL = "{% url 'backend:equipment_type_add' %}";
 
+    function getModalChecklistLowerSet() {
+        const vals = new Set();
+        document.querySelectorAll('#modalChecklistContainer input[name="default_checklist"]').forEach(inp => {
+            const v = inp.value.trim().toLowerCase();
+            if (v) vals.add(v);
+        });
+        return vals;
+    }
+
+    function syncModalChecklistUI() {
+        const container = document.getElementById('modalChecklistContainer');
+        const emptyEl = document.getElementById('modalChecklistEmpty');
+        const countEl = document.getElementById('modalChecklistCount');
+        if (!container) return;
+
+        const rows = container.querySelectorAll('.eqt-checklist-row');
+        rows.forEach((row, idx) => {
+            const num = row.querySelector('.eqt-checklist-num');
+            if (num) num.textContent = String(idx + 1);
+        });
+        if (countEl) countEl.textContent = String(rows.length);
+        if (emptyEl) emptyEl.classList.toggle('hidden', rows.length > 0);
+    }
+
+    function clearModalChecklistRows() {
+        document.querySelectorAll('#modalChecklistContainer .eqt-checklist-row').forEach(r => r.remove());
+        const inp = document.getElementById('modalChecklistInput');
+        const descInp = document.getElementById('modalChecklistDescInput');
+        if (inp) inp.value = '';
+        if (descInp) descInp.value = '';
+        syncModalChecklistUI();
+    }
+
+    function addModalChecklistRow(titleVal = '', descVal = '', idVal = '') {
+        const container = document.getElementById('modalChecklistContainer');
+        if (!container) return false;
+        const cleanTitle = (titleVal || '').trim();
+        const cleanDesc = (descVal || '').trim();
+        if (!cleanTitle) return false;
+        if (getModalChecklistLowerSet().has(cleanTitle.toLowerCase())) return false;
+
+        const row = document.createElement('div');
+        row.className = 'eqt-checklist-row flex items-center gap-2 bg-white rounded-[10px] border border-[#EAEAE9] px-2.5 py-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]';
+
+        const numSpan = document.createElement('span');
+        numSpan.className = 'eqt-checklist-num w-5 h-5 rounded-full bg-[#E7F6EC] text-[#0B7A44] text-[11px] font-semibold flex items-center justify-center shrink-0';
+
+        const hidId = document.createElement('input');
+        hidId.type = 'hidden';
+        hidId.name = 'default_checklist_ids';
+        hidId.value = idVal ? String(idVal) : '';
+
+        const txtInp = document.createElement('input');
+        txtInp.type = 'text';
+        txtInp.name = 'default_checklist';
+        txtInp.value = cleanTitle;
+        txtInp.placeholder = 'Checklist title';
+        txtInp.className = 'flex-1 min-w-0 border-0 outline-none bg-transparent text-[13px] font-semibold text-[#2B2823] px-1 py-0.5';
+
+        const descInp = document.createElement('input');
+        descInp.type = 'text';
+        descInp.name = 'default_checklist_descriptions';
+        descInp.value = cleanDesc;
+        descInp.placeholder = 'Description';
+        descInp.className = 'flex-[1.2] min-w-0 border-0 border-l border-[#EAEAE9] outline-none bg-transparent text-[12.5px] font-normal text-[#5C5B59] pl-2.5 pr-1 py-0.5';
+
+        txtInp.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                descInp.focus();
+            }
+        });
+        descInp.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                document.getElementById('modalChecklistInput')?.focus();
+            }
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.title = 'Remove item';
+        delBtn.className = 'w-6 h-6 rounded-[6px] text-[#9D9C9A] hover:text-[#D93025] hover:bg-[#FEE2E2] flex items-center justify-center shrink-0 transition-colors cursor-pointer';
+        delBtn.innerHTML = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+        delBtn.addEventListener('click', function() {
+            row.remove();
+            syncModalChecklistUI();
+        });
+
+        row.appendChild(numSpan);
+        row.appendChild(hidId);
+        row.appendChild(txtInp);
+        row.appendChild(descInp);
+        row.appendChild(delBtn);
+        container.appendChild(row);
+        syncModalChecklistUI();
+        return true;
+    }
+
+    function syncModalStatusDropdown() {
+        const statusSelect = document.getElementById('modalTypeStatus');
+        if (!statusSelect) return;
+        const wrapper = statusSelect.nextElementSibling;
+        if (!wrapper || !wrapper.classList.contains('ov-dropdown-wrapper')) return;
+        const labelEl = wrapper.querySelector('.ov-dropdown-label');
+        const selectedOpt = statusSelect.options[statusSelect.selectedIndex] || statusSelect.options[0];
+        if (labelEl && selectedOpt) {
+            labelEl.textContent = selectedOpt.text;
+        }
+        const val = statusSelect.value || '';
+        wrapper.querySelectorAll('.ov-dropdown-item').forEach(function(item) {
+            item.classList.toggle('is-selected', (item.dataset.value || '') === val);
+        });
+    }
+
     function openAddEquipmentTypeModal() {
         const form = document.getElementById('addEquipmentTypeModalForm');
         if (form) {
             form.reset();
             form.action = EQUIPMENT_TYPE_ADD_URL;
         }
+        const statusSelect = document.getElementById('modalTypeStatus');
+        if (statusSelect) statusSelect.value = '1';
+        syncModalStatusDropdown();
+        clearModalChecklistRows();
+
         const title = document.getElementById('equipmentTypeModalTitle');
         if (title) title.textContent = 'Add Equipment Type';
         const submitBtn = document.getElementById('equipmentTypeModalSubmitBtn');
@@ -635,11 +825,14 @@
         }
     }
 
-    function openEditEquipmentTypeModal(btn) {
+    function openEditEquipmentTypeModal(btn, focusChecklist = false) {
+        if (!btn) return;
         const form = document.getElementById('addEquipmentTypeModalForm');
         if (form) {
             form.action = btn.getAttribute('data-url') || EQUIPMENT_TYPE_ADD_URL;
         }
+        clearModalChecklistRows();
+
         const title = document.getElementById('equipmentTypeModalTitle');
         if (title) title.textContent = 'Edit Equipment Type';
         const submitBtn = document.getElementById('equipmentTypeModalSubmitBtn');
@@ -651,13 +844,32 @@
         if (nameInput) nameInput.value = btn.getAttribute('data-name') || '';
         if (descInput) descInput.value = btn.getAttribute('data-description') || '';
         if (statusSelect) statusSelect.value = btn.getAttribute('data-status') || '1';
+        syncModalStatusDropdown();
+
+        const rawChecklist = btn.getAttribute('data-checklist') || '[]';
+        try {
+            const parsed = JSON.parse(rawChecklist);
+            if (Array.isArray(parsed)) {
+                parsed.forEach(item => {
+                    if (item && item.title) {
+                        addModalChecklistRow(item.title, item.description || '', item.id);
+                    }
+                });
+            }
+        } catch (err) {}
+
+        // Close action dropdown if open
+        document.querySelectorAll('[data-menu]').forEach(m => m.classList.add('hidden'));
 
         const modal = document.getElementById('addEquipmentTypeModal');
         if (modal) {
             modal.classList.remove('hidden');
             document.body.classList.add('overflow-hidden');
             setTimeout(function() {
-                if (nameInput) nameInput.focus();
+                const targetInput = focusChecklist
+                    ? document.getElementById('modalChecklistInput')
+                    : nameInput;
+                if (targetInput) targetInput.focus();
             }, 50);
         }
     }
@@ -669,6 +881,60 @@
             document.body.classList.remove('overflow-hidden');
         }
     }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const inp = document.getElementById('modalChecklistInput');
+        const descInp = document.getElementById('modalChecklistDescInput');
+        const addBtn = document.getElementById('btnModalAddChecklist');
+        const form = document.getElementById('addEquipmentTypeModalForm');
+
+        function handleAddChecklist() {
+            if (!inp) return;
+            const val = inp.value.trim();
+            const dVal = descInp ? descInp.value.trim() : '';
+            if (!val) {
+                inp.focus();
+                return;
+            }
+            addModalChecklistRow(val, dVal, '');
+            inp.value = '';
+            if (descInp) descInp.value = '';
+            inp.focus();
+        }
+
+        if (addBtn) {
+            addBtn.addEventListener('click', handleAddChecklist);
+        }
+        if (inp) {
+            inp.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (descInp && !descInp.value.trim()) {
+                        descInp.focus();
+                    } else {
+                        handleAddChecklist();
+                    }
+                }
+            });
+        }
+        if (descInp) {
+            descInp.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddChecklist();
+                }
+            });
+        }
+        if (form) {
+            form.addEventListener('submit', function() {
+                if (inp && inp.value.trim()) {
+                    addModalChecklistRow(inp.value.trim(), descInp ? descInp.value.trim() : '', '');
+                    inp.value = '';
+                    if (descInp) descInp.value = '';
+                }
+            });
+        }
+    });
 
     document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape') {

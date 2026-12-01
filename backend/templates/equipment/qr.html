@@ -1,183 +1,321 @@
-<!DOCTYPE html>
-<html lang="en">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport"
-              content="width=device-width, initial-scale=1, shrink-to-fit=no">
-        <title>QR Scan Bridge - {{ obj.equipment_id|default:obj.id }}</title>
-        <script src="https://cdn.tailwindcss.com"></script>
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-              rel="stylesheet">
-        <style>body { font-family: 'Inter', sans-serif; background-color: #F8FAFC; }</style>
-    </head>
-    <body class="antialiased min-h-screen flex flex-col">
-        <!-- Main Content -->
-        <main class="flex-1 w-full px-4 py-8 flex flex-col items-center relative">
-            <!-- Title & Back -->
-            <div class="w-full max-w-sm relative flex justify-center items-center mb-8">
-                {% if technician_obj %}
-                    <a href="{% url 'backend:technician_details' technician_obj.id %}?tab=tasks"
-                       class="absolute left-0 p-2 text-gray-800 hover:bg-gray-100 rounded-full transition"
-                       title="Back to Technician Tasks">
-                {% else %}
-                    <a href="{% url 'backend:equipment_detail' obj.id %}"
-                       class="absolute left-0 p-2 text-gray-800 hover:bg-gray-100 rounded-full transition">
-                {% endif %}
-                    <svg width="20"
-                         height="20"
-                         viewBox="0 0 24 24"
-                         fill="none"
-                         stroke="currentColor"
-                         stroke-width="2.5"
-                         stroke-linecap="round"
-                         stroke-linejoin="round">
-                        <polyline points="15 18 9 12 15 6"></polyline>
-                    </svg>
-                </a>
-                <h1 class="text-[15px] font-extrabold text-gray-900">QR Scan Bridge</h1>
-            </div>
-            <!-- Card -->
-            <div class="bg-white rounded-[24px] shadow-sm shadow-gray-200/50 w-full max-w-sm overflow-hidden flex flex-col items-center p-2 relative">
-                <!-- Top Dark Section -->
-                <div class="w-full bg-[#171A21] rounded-[20px] flex flex-col items-center pt-10 pb-8 px-6 text-center text-white">
-                    <!-- QR Code Box -->
-                    <a href="{% if ticket_obj %}{% url 'backend:static_otp_verification' %}?building={{ obj.building_id|default:'' }}&equipment={{ obj.id }}&ticket={{ ticket_obj.id }}{% if technician_param %}&technician={{ technician_param }}{% endif %}{% else %}{% url 'backend:equipment_detail' obj.id %}{% endif %}"
-                       class="w-32 h-32 bg-white rounded-[20px] flex items-center justify-center mb-6 p-3 shadow-lg hover:scale-105 transition transform block">
-                        {% if qr_base64 %}
-                            <img src="data:image/png;base64,{{ qr_base64 }}"
-                                 alt="QR Code"
-                                 class="w-full h-full object-contain rounded-xl">
-                        {% else %}
-                            <!-- Placeholder Grid Icon -->
-                            <svg width="64"
-                                 height="64"
-                                 viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="#171A21"
-                                 stroke-width="2.5"
-                                 stroke-linecap="round"
-                                 stroke-linejoin="round">
-                                <rect x="3" y="3" width="18" height="18" rx="2.5" ry="2.5"></rect>
-                                <line x1="12" y1="3" x2="12" y2="21"></line>
-                                <line x1="3" y1="12" x2="21" y2="12"></line>
-                                <!-- Dots for the grid cells -->
-                                <circle cx="7.5" cy="7.5" r="1.5" fill="#171A21"></circle>
-                                <circle cx="16.5" cy="7.5" r="1.5" fill="#171A21"></circle>
-                                <circle cx="7.5" cy="16.5" r="1.5" fill="#171A21"></circle>
-                                <circle cx="16.5" cy="16.5" r="1.5" fill="#171A21"></circle>
-                            </svg>
-                        {% endif %}
-                    </a>
-                    <h2 class="text-2xl font-black tracking-tight mb-1">{{ obj.equipment_id|default:obj.id }}</h2>
-                    <p class="text-[13px] text-gray-400 font-semibold">{{ obj.equipment_type.name }} &bull; {{ obj.brand|default:"Unknown Brand" }}</p>
-                </div>
-                <!-- Details Section -->
-                <div class="w-full px-5 pt-8 pb-5">
-                    <div class="flex items-center justify-between mb-6">
-                        <div>
-                            <p class="text-[10px] font-extrabold text-gray-400 uppercase tracking-widest mb-1">Building</p>
-                            <p class="text-sm font-bold text-gray-900">{% if obj.building %}{{ obj.building.name }}{% else %}Unassigned{% endif %}</p>
-                        </div>
-                        <div>
-                            {% if obj.status == 'active' %}
-                                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold bg-[#EAFBF3] text-[#168E46] border border-[#CDEEDB]">
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z">
-                                        </path>
-                                    </svg>
-                                    Active
-                                </span>
-                            {% else %}
-                                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold bg-gray-50 text-gray-600 border border-gray-200">
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline>
-                                    </svg>
-                                    {{ obj.get_status_display }}
-                                </span>
-                            {% endif %}
-                        </div>
-                    </div>
-                    {% if ticket_obj %}
-                        <div class="mb-5 rounded-xl bg-[#EAFBF3] border border-[#CDEEDB] px-3.5 py-2.5">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-[10px] font-extrabold text-[#168E46] uppercase tracking-wider">Assigned Task</span>
-                                <span class="font-mono text-[11px] font-bold text-[#168E46]">Ticket #{{ ticket_obj.id }}</span>
-                            </div>
-                            <p class="text-[13px] font-bold text-gray-900 mt-0.5">{{ ticket_obj.title }}</p>
-                            {% if technician_obj %}
-                                <p class="text-[11.5px] text-gray-600 mt-0.5">Technician: <strong class="text-gray-900">{{ technician_obj.display_name }}</strong></p>
-                            {% endif %}
-                        </div>
+{% extends 'base.html' %}
+{% load static %}
+
+{% block page_title %}Equipment QR — {{ obj.equipment_id|default:obj.id }}{% endblock %}
+
+{% block extra_head %}
+<link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+    body,
+    #mainContentWrapper {
+        background-color: #F2F2F2 !important;
+        font-family: 'Urbanist', Inter, system-ui, ui-sans-serif, sans-serif;
+    }
+
+    .qr-mono {
+        font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        letter-spacing: -0.02em;
+    }
+
+    .wizard-outer-frame {
+        width: 100%;
+        max-width: 560px;
+        margin: 0 auto;
+        border-radius: 16px;
+        padding: 14px;
+        background-color: #FFFFFF;
+        border: 1px solid #EAEAE8;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        box-sizing: border-box;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    }
+
+    .wizard-inner-frame {
+        width: 100%;
+        border-radius: 12px;
+        padding: 18px;
+        background-color: #F3F3F3;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        box-sizing: border-box;
+    }
+
+    .btn-forest {
+        background-color: #0B7A44;
+        color: #FFFFFF;
+        font-size: 13.5px;
+        font-weight: 600;
+        padding: 10px 20px;
+        border-radius: 9px;
+        transition: background-color 0.15s ease;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        cursor: pointer;
+        border: none;
+        box-shadow: 0 1px 3px rgba(11, 122, 68, 0.22);
+    }
+    .btn-forest:hover {
+        background-color: #08683A;
+    }
+
+    .btn-secondary {
+        background-color: #FFFFFF;
+        color: #2B2823;
+        border: 1px solid #E5E5E4;
+        font-size: 13.5px;
+        font-weight: 600;
+        padding: 10px 18px;
+        border-radius: 9px;
+        transition: background-color 0.15s ease;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        cursor: pointer;
+    }
+    .btn-secondary:hover {
+        background-color: #F7F7F7;
+    }
+
+    @media print {
+        body,
+        #mainContentWrapper {
+            background-color: #FFFFFF !important;
+            padding-left: 0 !important;
+        }
+        #sidebar,
+        header,
+        .print\:hidden {
+            display: none !important;
+        }
+        main {
+            padding: 0 !important;
+        }
+        .wizard-outer-frame {
+            box-shadow: none !important;
+            border: 1px solid #D4D4D2 !important;
+            max-width: 440px !important;
+            margin: 24px auto !important;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block breadcrumb %}
+    {% if is_technician_portal %}
+        <svg class="w-3.5 h-3.5 text-[#9E9D9B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+        <a href="{% url 'backend:technician_details' portal_technician.id %}?tab=tasks" class="px-3 py-1 rounded-[6px] bg-[#EAEAE8] text-[#5C5B59] font-medium hover:bg-[#E0E0DF] transition-colors shrink-0">
+            Assigned Tasks
+        </a>
+        <svg class="w-3.5 h-3.5 text-[#9E9D9B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+        <span class="px-3 py-1 rounded-[6px] bg-[#EAEAE8] text-[#2B2823] font-medium shrink-0">
+            QR Verification
+        </span>
+    {% else %}
+        <svg class="w-3.5 h-3.5 text-[#9E9D9B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+        <a href="{% url 'backend:equipment_list' %}" class="px-3 py-1 rounded-[6px] bg-[#EAEAE8] text-[#5C5B59] font-medium hover:bg-[#E0E0DF] transition-colors shrink-0">
+            Equipment
+        </a>
+        <svg class="w-3.5 h-3.5 text-[#9E9D9B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+        <a href="{% url 'backend:equipment_detail' obj.id %}" class="px-3 py-1 rounded-[6px] bg-[#EAEAE8] text-[#5C5B59] font-medium hover:bg-[#E0E0DF] transition-colors shrink-0">
+            {{ obj.equipment_name|default:obj.equipment_id }}
+        </a>
+        <svg class="w-3.5 h-3.5 text-[#9E9D9B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+        <span class="px-3 py-1 rounded-[6px] bg-[#EAEAE8] text-[#2B2823] font-medium shrink-0">
+            QR Pass
+        </span>
+    {% endif %}
+{% endblock %}
+
+{% block main_class %}w-full px-[15px] py-4 flex-1{% endblock %}
+
+{% block page_header %}
+<div class="w-full pt-1 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div class="flex items-start gap-3">
+        <a href="{% if technician_obj %}{% url 'backend:technician_details' technician_obj.id %}?tab=tasks{% elif is_technician_portal and portal_technician %}{% url 'backend:technician_details' portal_technician.id %}?tab=tasks{% else %}{% url 'backend:equipment_detail' obj.id %}{% endif %}"
+           title="Back"
+           class="print:hidden mt-0.5 w-9 h-9 rounded-[8px] bg-white border border-[#EAEAE9] flex items-center justify-center text-[#5C5B59] hover:text-[#2B2823] hover:bg-[#F7F7F6] shrink-0 transition-colors">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M15 18l-6-6 6-6" />
+            </svg>
+        </a>
+        <div>
+            <h1 id="page_title" class="qr-mono text-[22px] sm:text-[24px] font-medium text-[#2B2823] leading-tight">
+                {% if ticket_obj %}QR Verification{% else %}Equipment QR Pass{% endif %}
+            </h1>
+            <p class="text-[13.5px] text-[#716F6C] mt-0.5">
+                {{ obj.equipment_name|default:obj.equipment_id }} &bull; <span class="qr-mono text-[#2B2823]">{{ obj.equipment_id|default:obj.id }}</span>
+            </p>
+        </div>
+    </div>
+
+    <div class="print:hidden flex items-center gap-2 shrink-0">
+        {% if qr_base64 %}
+            <a href="data:image/png;base64,{{ qr_base64 }}"
+               download="QR-{{ obj.equipment_id|default:obj.id }}.png"
+               class="btn-secondary !py-2 !px-3.5 text-[13px]">
+                <svg class="w-4 h-4 text-[#5C5B59]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span>Download QR</span>
+            </a>
+        {% endif %}
+        <button type="button"
+                onclick="window.print()"
+                class="btn-secondary !py-2 !px-3.5 text-[13px]">
+            <svg class="w-4 h-4 text-[#5C5B59]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 6 2 18 2 18 9" />
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                <rect x="6" y="14" width="12" height="8" />
+            </svg>
+            <span>Print QR</span>
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="w-full pb-16">
+    <div id="qrPrintableArea" class="wizard-outer-frame">
+        <!-- Card Header -->
+        <div class="px-2 pt-0.5 flex items-center justify-between gap-2">
+            <h2 class="text-[16.5px] font-bold text-[#2B2823] tracking-tight truncate">
+                {{ obj.equipment_name|default:obj.equipment_id }}
+            </h2>
+            {% if obj.status == 'active' %}
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-[#E7F6EC] text-[#0B7A44] border border-[#CEEAD6] shrink-0">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#0B7A44]"></span>
+                    Active
+                </span>
+            {% else %}
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-[#EAEAE8] text-[#4A4947] shrink-0">
+                    {{ obj.get_status_display }}
+                </span>
+            {% endif %}
+        </div>
+
+        <!-- Inner Tray (#F3F3F3) -->
+        <div class="wizard-inner-frame">
+            <!-- QR Code Showcase -->
+            <div class="rounded-[12px] bg-white border border-[#EAEAE9] p-6 flex flex-col items-center text-center">
+                <a href="{% url 'backend:static_otp_verification' %}?building={{ obj.building_id|default:'' }}&equipment={{ obj.id }}{% if ticket_param %}&ticket={{ ticket_param }}{% endif %}{% if technician_param %}&technician={{ technician_param }}{% endif %}"
+                   class="w-48 h-48 rounded-[14px] bg-white border border-[#EAEAE9] p-3 flex items-center justify-center shadow-[0_1px_4px_rgba(0,0,0,0.04)] hover:border-[#0B7A44] transition-colors mb-4">
+                    {% if qr_base64 %}
+                        <img src="data:image/png;base64,{{ qr_base64 }}"
+                             alt="QR Code for {{ obj.equipment_id|default:obj.id }}"
+                             class="w-full h-full object-contain">
+                    {% else %}
+                        <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#2B2823" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                            <path d="M14 14h3v3h-3zM19 14v5h-5"></path>
+                        </svg>
                     {% endif %}
-                    <!-- Action Buttons -->
-                    <div class="space-y-3 mb-8">
-                        <!-- Link to PIN Verification -->
-                        <a href="{% url 'backend:static_otp_verification' %}?building={{ obj.building_id|default:'' }}&equipment={{ obj.id }}{% if ticket_param %}&ticket={{ ticket_param }}{% endif %}{% if technician_param %}&technician={{ technician_param }}{% endif %}"
-                           class="w-full {% if ticket_obj %}bg-[#0B7A44] hover:bg-[#08683A]{% else %}bg-[#405DF9] hover:bg-blue-700{% endif %} text-white text-[15px] font-bold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 transition shadow-sm">
-                            <svg width="18"
-                                 height="18"
-                                 viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="currentColor"
-                                 stroke-width="2.5"
-                                 stroke-linecap="round"
-                                 stroke-linejoin="round">
-                                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z">
-                                </path>
-                            </svg>
-                            {% if ticket_obj %}Enter PIN &amp; Start Work{% else %}Start Maintenance{% endif %}
-                        </a>
-                        {% if not ticket_obj %}
-                        <a href="{% url 'backend:ticket_add' %}?building_id={{ obj.building_id|default:'' }}&equipment_id={{ obj.id }}&type=issue"
-                           class="w-full bg-[#F36B2B] hover:bg-orange-600 text-white text-[15px] font-bold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 transition shadow-sm">
-                            <svg width="18"
-                                 height="18"
-                                 viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="currentColor"
-                                 stroke-width="2.5"
-                                 stroke-linecap="round"
-                                 stroke-linejoin="round">
-                                <circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>
-                            </svg>
-                            Report Issue
-                        </a>
-                        {% endif %}
+                </a>
+
+                <div class="qr-mono text-[19px] font-semibold text-[#2B2823]">
+                    {{ obj.equipment_id|default:obj.id }}
+                </div>
+                <div class="text-[13px] font-medium text-[#5C5B59] mt-0.5">
+                    {{ obj.equipment_type.name|default:"Equipment" }}{% if obj.brand %} &bull; {{ obj.brand }}{% endif %}
+                </div>
+                <p class="print:hidden text-[12px] text-[#8E8C89] mt-2">
+                    Scan QR code or click below to proceed
+                </p>
+            </div>
+
+            {% if ticket_obj %}
+                <!-- Assigned Task Banner -->
+                <div class="rounded-[10px] bg-[#F2FBF5] border border-[#CEEAD6] px-4 py-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#0B7A44]">Assigned Task</span>
+                        <span class="qr-mono text-[12px] font-semibold text-[#0B7A44]">Ticket #{{ ticket_obj.id }}</span>
                     </div>
-                    <!-- Recent Activity -->
-                    <div>
-                        <div class="flex items-center justify-between mb-3">
-                            <h3 class="text-[13px] font-extrabold text-gray-900">Recent Activity</h3>
-                            <a href="{% url 'backend:equipment_detail' obj.id %}"
-                               class="text-[11px] font-bold text-blue-600 hover:text-blue-800 transition">View History</a>
-                        </div>
-                        <div class="bg-[#EAFBF3] rounded-xl p-3.5 flex items-center gap-2.5 border border-[#CDEEDB]">
-                            <svg width="16"
-                                 height="16"
-                                 viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="currentColor"
-                                 stroke-width="2.5"
-                                 stroke-linecap="round"
-                                 stroke-linejoin="round"
-                                 class="text-[#168E46]">
-                                <circle cx="12" cy="12" r="10"></circle>
-                                <polyline points="12 6 12 12 16 14"></polyline>
-                            </svg>
-                            <span class="text-[13px] font-bold text-[#168E46]">
-                                {% if last_maintenance %}
-                                    Last maintenance: {{ last_maintenance.maintenance_date|date:"Y-m-d" }}
-                                {% else %}
-                                    No prior maintenance records.
-                                {% endif %}
-                            </span>
-                        </div>
+                    <p class="text-[13.5px] font-bold text-[#2B2823] mt-0.5">{{ ticket_obj.title }}</p>
+                    {% if technician_obj %}
+                        <p class="text-[12px] text-[#5C5B59] mt-0.5">
+                            Technician: <strong class="text-[#2B2823]">{{ technician_obj.display_name }}</strong>
+                        </p>
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            <!-- Asset Info Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div class="rounded-[10px] bg-white border border-[#EAEAE9] px-3.5 py-2.5">
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-[#8E8C89]">Building</div>
+                    <div class="text-[13.5px] font-semibold text-[#2B2823] mt-0.5 truncate">
+                        {{ obj.building.name|default:"Unassigned" }}
+                    </div>
+                </div>
+                <div class="rounded-[10px] bg-white border border-[#EAEAE9] px-3.5 py-2.5">
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-[#8E8C89]">Location</div>
+                    <div class="text-[13.5px] font-semibold text-[#2B2823] mt-0.5 truncate">
+                        {{ obj.floor_location|default:"—" }}{% if obj.room_location %} &middot; {{ obj.room_location }}{% endif %}
+                    </div>
+                </div>
+                <div class="rounded-[10px] bg-white border border-[#EAEAE9] px-3.5 py-2.5">
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-[#8E8C89]">Last Service</div>
+                    <div class="text-[13.5px] font-semibold text-[#2B2823] mt-0.5">
+                        {% if last_maintenance %}{{ last_maintenance.maintenance_date|date:"d M Y" }}{% else %}No records yet{% endif %}
+                    </div>
+                </div>
+                <div class="rounded-[10px] bg-white border border-[#EAEAE9] px-3.5 py-2.5">
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-[#8E8C89]">Next Service Due</div>
+                    <div class="text-[13.5px] font-semibold text-[#2B2823] mt-0.5">
+                        {% if obj.next_service_due %}{{ obj.next_service_due|date:"d M Y" }}{% else %}Not scheduled{% endif %}
                     </div>
                 </div>
             </div>
-            <div class="mt-10 text-center text-[10px] font-extrabold text-gray-400 tracking-widest uppercase">
-                Asset Management &bull; Physical-Digital Bridge
+
+            <!-- Action Buttons -->
+            <div class="print:hidden pt-1 space-y-2.5">
+                <a href="{% url 'backend:static_otp_verification' %}?building={{ obj.building_id|default:'' }}&equipment={{ obj.id }}{% if ticket_param %}&ticket={{ ticket_param }}{% endif %}{% if technician_param %}&technician={{ technician_param }}{% endif %}"
+                   class="btn-forest w-full !py-2.5">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                    <span>{% if ticket_obj %}Enter PIN &amp; Start Work{% else %}Start Maintenance{% endif %}</span>
+                </a>
+
+                {% if not ticket_obj and not is_technician_portal %}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <a href="{% url 'backend:ticket_add' %}?building_id={{ obj.building_id|default:'' }}&equipment_id={{ obj.id }}&type=issue"
+                       class="w-full py-2 px-4 rounded-[9px] bg-white border border-[#FAD2CF] text-[#C5221F] hover:bg-[#FCE8E6] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                        <span>Report Issue</span>
+                    </a>
+                    <a href="{% url 'backend:equipment_detail' obj.id %}"
+                       class="btn-secondary w-full !py-2 text-[13px]">
+                        <span>Equipment Profile</span>
+                    </a>
+                </div>
+                {% endif %}
             </div>
-        </main>
-    </body>
-</html>
+        </div>
+    </div>
+</div>
+{% endblock %}

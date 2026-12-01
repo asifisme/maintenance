@@ -273,7 +273,7 @@ class MaintenanceForm(forms.ModelForm):
         queryset=Building.objects.filter(deleted=False, is_active=True).order_by('-created_at'),
         required=True,
         widget=forms.Select(attrs={
-            'class': f'{TAILWIND_SELECT} select2-items',
+            'class': TAILWIND_SELECT,
             'id': 'building_select',
         }),
         label="Building"

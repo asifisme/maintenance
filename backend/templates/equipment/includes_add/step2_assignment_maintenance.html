@@ -81,6 +81,29 @@
                 </div>
             </div>
 
+            <!-- Row 3: Assign Technician (Optional) -->
+            <div>
+                <label class="form-label" for="assignedTechnicianSelect">
+                    Assign Technician <span class="text-[12px] font-normal text-[#969491]">(Optional)</span>
+                </label>
+                <select id="assignedTechnicianSelect"
+                        name="assigned_technician_id"
+                        data-searchable="true"
+                        data-full-width="true"
+                        data-no-autosubmit="true"
+                        data-placeholder="No technician (assign later)"
+                        data-search-placeholder="Search technicians"
+                        class="form-select-field">
+                    <option value="">No technician (assign later)</option>
+                    {% for t in technicians %}
+                        <option value="{{ t.id }}" {% if current_assigned_technician_id == t.id %}selected{% endif %}>
+                            {{ t.display_name }}{% if t.phone_number %} — {{ t.phone_number }}{% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+                <p class="text-[11.5px] text-[#969491] mt-1">Optional — you can skip this and assign a technician later from Equipment Details.</p>
+            </div>
+
             <!-- Row 4: Installation Notes -->
             <div>
                 <label class="form-label" for="installation_notes">Installation Notes</label>
@@ -148,7 +171,7 @@
                            name="next_service_due"
                            value="{% if obj.next_service_due %}{{ obj.next_service_due|date:'Y-m-d' }}{% endif %}"
                            class="form-input-field">
-                    <p class="text-[11.5px] text-[#969491] mt-1">Enter the last service date to calculate this automatically, or set it manually.</p>
+                    <p class="text-[11.5px] text-[#969491] mt-1">Auto-calculated from Installation Date (or Last Services Date) + Maintenance Cycle, or set manually.</p>
                 </div>
             </div>
 

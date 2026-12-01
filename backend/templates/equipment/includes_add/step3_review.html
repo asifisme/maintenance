@@ -54,6 +54,31 @@
         </div>
     </div>
 
+    <!-- Summary Card 1B: Components Checklist -->
+    <div class="summary-card-outer">
+        <div class="flex items-center justify-between px-1.5">
+            <div class="flex items-center gap-2">
+                <h3 class="text-[14px] font-bold text-[#2B2823]">Components Checklist</h3>
+                <span id="rev_components_count" class="inline-flex items-center justify-center min-w-[20px] h-[20px] px-1.5 rounded-full bg-[#EAEAE8] text-[#4A4947] text-[11px] font-semibold">0</span>
+            </div>
+            <button type="button"
+                    onclick="switchStep(1)"
+                    class="p-1 rounded-md text-[#716F6C] hover:bg-[#EAEAEA] hover:text-[#2B2823] transition-colors"
+                    title="Edit components checklist">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                </svg>
+            </button>
+        </div>
+        <div class="summary-card-inner">
+            <div id="rev_components_list" class="flex flex-wrap gap-1.5"></div>
+            <div id="rev_components_empty" class="text-xs text-[#716F6C] italic py-0.5">
+                No checklist components configured.
+            </div>
+        </div>
+    </div>
+
     <!-- Summary Card 2: Location / Building Assignment -->
     <div id="rev_location_outer" class="summary-card-outer">
         <div class="flex items-center justify-between px-1.5">
@@ -85,6 +110,10 @@
                 <div>
                     <span class="block text-[11px] font-semibold text-[#969491] uppercase tracking-wide">Room / Location</span>
                     <span id="rev_room" class="text-[13.5px] font-medium text-[#2B2823] mt-0.5 block">—</span>
+                </div>
+                <div class="sm:col-span-2">
+                    <span class="block text-[11px] font-semibold text-[#969491] uppercase tracking-wide">Assigned Technician</span>
+                    <span id="rev_technician" class="text-[13.5px] font-medium text-[#2B2823] mt-0.5 block">Not assigned (optional)</span>
                 </div>
             </div>
             <div id="rev_location_unassigned" class="text-xs text-[#716F6C] italic py-1 hidden">

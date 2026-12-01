@@ -1,0 +1,482 @@
+[
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 257,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Engine oil level & leakage",
+            "description": "Check engine oil level and inspect for any oil leakage",
+            "order": 5,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 258,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Coolant level & leakage",
+            "description": "Check coolant level and inspect for any coolant leakage",
+            "order": 6,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 259,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Radiator / cooling system",
+            "description": "Inspect radiator and overall cooling system condition",
+            "order": 7,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 260,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Battery voltage & terminals",
+            "description": "Verify battery voltage and inspect terminal tightness and corrosion",
+            "order": 8,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 261,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Battery charger",
+            "description": "Check battery charger operation and charging output",
+            "order": 9,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 262,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Fuel level & leakage",
+            "description": "Check fuel level and inspect fuel lines for any leakage",
+            "order": 10,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 263,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Fuel filter / water separator",
+            "description": "Inspect fuel filter and water separator condition",
+            "order": 11,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 264,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Air filter condition",
+            "description": "Check air filter cleanliness and condition",
+            "order": 12,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 265,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Belts / hoses",
+            "description": "Inspect drive belts tension and hoses for cracks or wear",
+            "order": 13,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 266,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Engine starting system",
+            "description": "Verify engine starting system and starter operation",
+            "order": 14,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 267,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Alternator condition",
+            "description": "Inspect alternator condition and charging performance",
+            "order": 15,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 268,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Control panel / controller",
+            "description": "Check control panel and controller readings and status",
+            "order": 16,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 269,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Emergency stop",
+            "description": "Verify emergency stop switch condition and functionality",
+            "order": 17,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 270,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Voltage / frequency",
+            "description": "Verify output voltage and frequency are within normal range",
+            "order": 18,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 271,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Oil pressure / temperature",
+            "description": "Check engine oil pressure and operating temperature",
+            "order": 19,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 272,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Exhaust system",
+            "description": "Inspect exhaust manifold, muffler, and piping for leaks or damage",
+            "order": 20,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 273,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Vibration / abnormal noise",
+            "description": "Check for excessive vibration or abnormal noise during operation",
+            "order": 21,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 274,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Earthing connection",
+            "description": "Inspect earthing/grounding connection tightness and continuity",
+            "order": 22,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 275,
+        "fields": {
+            "equipment_type": 3,
+            "title": "ATS / AMF operation",
+            "description": "Verify Automatic Transfer Switch (ATS) / AMF panel operation",
+            "order": 23,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 276,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Synchronizing system (if applicable)",
+            "description": "Inspect synchronizing system operation if installed",
+            "order": 24,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 277,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Load test / test run",
+            "description": "Perform generator test run / load test and verify stability",
+            "order": 25,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 278,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Generator room cleanliness",
+            "description": "Verify generator room is clean, dry, and free of obstructions",
+            "order": 26,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 279,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Fuel tank / drain water",
+            "description": "Inspect fuel tank and drain accumulated water or sediment",
+            "order": 27,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 280,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Engine mounting / foundation",
+            "description": "Check engine mounting bolts, rubber pads, and foundation integrity",
+            "order": 28,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 281,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Cooling fan condition",
+            "description": "Inspect cooling fan blades, guard, and smooth rotation",
+            "order": 29,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 282,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Radiator fins / cleanliness",
+            "description": "Check radiator fins for blockage, dust, or physical damage",
+            "order": 30,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 283,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Electrical terminals / connections",
+            "description": "Inspect electrical terminals and power connections for tightness",
+            "order": 31,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 284,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Cable insulation / visible damage",
+            "description": "Inspect power and control cable insulation for visible damage",
+            "order": 32,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 285,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Warning lamps / alarms",
+            "description": "Check warning lamps, indicators, and alarm annunciators",
+            "order": 33,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    },
+    {
+        "model": "backend.equipmenttypechecklist",
+        "pk": 286,
+        "fields": {
+            "equipment_type": 3,
+            "title": "Auto-start / stop function",
+            "description": "Verify automatic start and stop control function",
+            "order": 34,
+            "created_by": 1,
+            "updated_by": 1,
+            "created_at": "2026-12-01T15:45:00Z",
+            "updated_at": "2026-12-01T15:45:00Z",
+            "is_active": true,
+            "deleted": false
+        }
+    }
+]

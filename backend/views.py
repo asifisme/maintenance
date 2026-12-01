@@ -1,5 +1,6 @@
 import code
 import os
+import re
 import base64
 import logging
 import qrcode 
@@ -45,7 +46,7 @@ from django.db.models import Min
 from django.views.generic import ListView, CreateView, UpdateView, DetailView 
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.core.exceptions import ValidationError
-from .common_func import checkUserPermission
+from .common_func import checkUserPermission, get_technician_portal_profile
 from backend.forms import (
     UserCreateForm,
     UserUpdateForm,
@@ -57,12 +58,13 @@ from backend.forms import (
 
 from backend.models import (
     LoginLog, BackendMenu, UserMenuPermission, WebImages, SiteSettings,
-    Division, SubDivision, Section, Building, EquipmentType, EquipmentTypeData, Equipment,
+    Division, SubDivision, Section, Building, EquipmentType, EquipmentTypeData, EquipmentTypeChecklist, Equipment,
     Ticket, TicketTaskItem, TicketComment, TicketActivityLog, AssignTechnician, Skill, Technician, AssignActivities,
     ScheduledMaintenance, CriticalAlert, Notification, Maintenance, MaintenanceRecord, MaintenanceAttachment,
     EquipmentComponents, MaintenanceComponent, EquipmentComponentPreset, 
 )
-from django.db.models import Count
+from django.db import transaction
+from django.db.models import Count, Prefetch
 
 from backend.forms import (
     CustomUserLoginForm,
@@ -304,6 +306,24 @@ def search_backend_menus(request):
 
 
 
+def _technician_home_url(tech):
+    return f"{reverse('backend:technician_details', kwargs={'data_id': tech.id})}?tab=tasks"
+
+
+def _is_allowed_tech_next(url, tech):
+    if not url or not tech:
+        return False
+    allowed_prefixes = (
+        f"/technician/details/{tech.id}/",
+        f"/technician/{tech.id}/task/",
+        "/equipment/qr/",
+        "/maintenance/otp/",
+        "/maintenance/history/",
+        "/notifications/",
+    )
+    return any(url.startswith(prefix) for prefix in allowed_prefixes)
+
+
 def backend_login(request):
     raw_next = (request.POST.get('next') or request.GET.get('next') or '').strip()
     is_safe_next = bool(
@@ -318,6 +338,11 @@ def backend_login(request):
     safe_next_url = raw_next if is_safe_next else '/'
 
     if request.user.is_authenticated:
+        portal_tech = get_technician_portal_profile(request.user)
+        if portal_tech:
+            if is_safe_next and _is_allowed_tech_next(raw_next, portal_tech):
+                return redirect(raw_next)
+            return redirect(_technician_home_url(portal_tech))
         return redirect(safe_next_url)
 
     form = CustomUserLoginForm(request.POST or None)
@@ -343,11 +368,11 @@ def backend_login(request):
                     request.session.set_expiry(0)
                 LoginLog.objects.create(user_id=user.id, username=user.username, login_ip=user_ip, login_status=True)
 
-                if user.is_superuser:
+                if authenticated_user.is_superuser:
                     menu_list = BackendMenu.objects.filter(is_active=True)
                     for menu in menu_list:
                         UserMenuPermission.objects.update_or_create(
-                            user_id=user.id,
+                            user_id=authenticated_user.id,
                             menu_id=menu.id,
                             defaults={
                                 'can_view': True,
@@ -355,9 +380,15 @@ def backend_login(request):
                                 'can_update': True,
                                 'can_delete': True,
                                 'is_active': True,
-                                'created_by_id': request.user.id,
+                                'created_by_id': authenticated_user.id,
                             }
                         )
+
+                portal_tech = get_technician_portal_profile(authenticated_user)
+                if portal_tech:
+                    if is_safe_next and _is_allowed_tech_next(raw_next, portal_tech):
+                        return redirect(raw_next)
+                    return redirect(_technician_home_url(portal_tech))
 
                 return redirect(safe_next_url)
 
@@ -1176,7 +1207,7 @@ def building_add(request):
                             eq_record.updated_by = request.user
                             eq_record.save()
                         elif eq_id and eq_type_id:
-                            Equipment.objects.create(
+                            eq_record = Equipment.objects.create(
                                 equipment_id=eq_id,
                                 equipment_name=item.get('equipment_name') or item.get('brand', '') + ' ' + (item.get('model_number') or ''),
                                 qr_code=eq_id,
@@ -1190,6 +1221,14 @@ def building_add(request):
                                 maintenance_period_days=int(item.get('maintenance_period_days') or 90),
                                 created_by=request.user,
                                 is_active=True
+                            )
+                        if eq_record and item.get('technician_id'):
+                            _assign_technician_to_equipment(
+                                eq_record,
+                                item.get('technician_id'),
+                                request.user,
+                                source_label=f"Building ({building.name})",
+                                due_date=eq_record.next_service_due,
                             )
                 except Exception as e:
                     pass
@@ -1219,6 +1258,10 @@ def building_add(request):
         }
         for eq in directory_equipments
     ]
+    technicians_data = [
+        {'id': t.id, 'name': t.display_name, 'phone': t.phone_number or ''}
+        for t in Technician.objects.filter(deleted=False, is_active=True).order_by('first_name', 'last_name')
+    ]
 
     context = {
         'action': 'Add',
@@ -1226,7 +1269,8 @@ def building_add(request):
         'subdivisions': subdivisions,
         'sections': sections,
         'equipment_types': equipment_types,
-        'directory_equipments_json': json.dumps(directory_equipments_data)
+        'directory_equipments_json': json.dumps(directory_equipments_data),
+        'technicians_json': json.dumps(technicians_data),
     }
     return render(request, 'building/add.html', context)
 
@@ -1345,7 +1389,7 @@ def building_update(request, data_id):
                             eq_record.save()
                         elif eq_id and eq_type_id:
                             submitted_ids.add(eq_id)
-                            Equipment.objects.create(
+                            eq_record = Equipment.objects.create(
                                 equipment_id=eq_id,
                                 equipment_name=item.get('equipment_name') or item.get('brand', '') + ' ' + (item.get('model_number') or ''),
                                 qr_code=eq_id,
@@ -1359,6 +1403,14 @@ def building_update(request, data_id):
                                 is_active=True,
                                 deleted=False,
                                 created_by=request.user
+                            )
+                        if eq_record and item.get('technician_id'):
+                            _assign_technician_to_equipment(
+                                eq_record,
+                                item.get('technician_id'),
+                                request.user,
+                                source_label=f"Building ({obj.name})",
+                                due_date=eq_record.next_service_due,
                             )
                     # Unassign equipments that belonged to this building but were removed
                     Equipment.objects.filter(building=obj, deleted=False).exclude(equipment_id__in=submitted_ids).update(building=None, updated_by=request.user)
@@ -1390,6 +1442,10 @@ def building_update(request, data_id):
         }
         for eq in directory_equipments
     ]
+    technicians_data = [
+        {'id': t.id, 'name': t.display_name, 'phone': t.phone_number or ''}
+        for t in Technician.objects.filter(deleted=False, is_active=True).order_by('first_name', 'last_name')
+    ]
 
     context = {
         'action': 'Update',
@@ -1399,7 +1455,8 @@ def building_update(request, data_id):
         'sections': sections,
         'equipment_types': equipment_types,
         'existing_equipments_json': json.dumps(existing_equipments_data),
-        'directory_equipments_json': json.dumps(directory_equipments_data)
+        'directory_equipments_json': json.dumps(directory_equipments_data),
+        'technicians_json': json.dumps(technicians_data),
     }
     return render(request, 'building/update.html', context)
 
@@ -1453,6 +1510,7 @@ def building_details(request, data_id):
 
         if items:
             updated_count = 0
+            tech_assigned_count = 0
             for item in items:
                 try:
                     eq_pk = int(item.get('id'))
@@ -1500,20 +1558,34 @@ def building_details(request, data_id):
                         eq.next_service_due = datetime.strptime(next_str, '%Y-%m-%d').date()
                     except ValueError:
                         pass
-                elif eq.last_maintenance_date:
-                    if eq.frequency_unit == 'Months':
-                        eq.next_service_due = eq.last_maintenance_date + timedelta(days=eq.maintenance_period_days * 30)
-                    elif eq.frequency_unit == 'Years':
-                        eq.next_service_due = eq.last_maintenance_date + timedelta(days=eq.maintenance_period_days * 365)
-                    else:
-                        eq.next_service_due = eq.last_maintenance_date + timedelta(days=eq.maintenance_period_days)
+                else:
+                    base_due_dt = eq.last_maintenance_date or eq.installment_date
+                    if base_due_dt:
+                        eq.next_service_due = _compute_next_service_due(
+                            base_due_dt, eq.maintenance_period_days, eq.frequency_unit
+                        )
 
                 eq.updated_by = request.user
                 eq.save()
                 updated_count += 1
 
+                tech_id = str(item.get('technician_id') or '').strip()
+                if tech_id:
+                    tkt, _assigned_tech = _assign_technician_to_equipment(
+                        eq,
+                        tech_id,
+                        request.user,
+                        source_label=f"Building ({building.name})",
+                        due_date=eq.next_service_due,
+                    )
+                    if tkt:
+                        tech_assigned_count += 1
+
             if updated_count:
-                messages.success(request, f'Assigned {updated_count} equipment to {building.name}.')
+                msg = f'Assigned {updated_count} equipment to {building.name}'
+                if tech_assigned_count:
+                    msg += f' (technician assigned to {tech_assigned_count})'
+                messages.success(request, msg + '.')
             else:
                 messages.info(request, 'No unassigned equipment was updated.')
         else:
@@ -1623,6 +1695,11 @@ def building_details(request, data_id):
         for eq in unassigned_qs
     ]
 
+    technicians_data = [
+        {'id': t.id, 'name': t.display_name, 'phone': t.phone_number or ''}
+        for t in Technician.objects.filter(deleted=False, is_active=True).order_by('first_name', 'last_name')
+    ]
+
     context = {
         'building': building,
         'equipment_list': page_obj,
@@ -1642,6 +1719,7 @@ def building_details(request, data_id):
         'filter_brands': filter_brands,
         'equipment_types': modal_equipment_types,
         'directory_equipments_json': json.dumps(unassigned_equipments_data),
+        'technicians_json': json.dumps(technicians_data),
         'status_choices': Equipment.STATUS_CHOICES,
         'selected_type': selected_type,
         'selected_brand': selected_brand,
@@ -1654,6 +1732,10 @@ def building_details(request, data_id):
 
 @login_required
 def dash_board(request):
+    portal_tech = get_technician_portal_profile(request.user)
+    if portal_tech:
+        return redirect(_technician_home_url(portal_tech))
+
     today = date.today()
 
     # --- Parse Filters ---
@@ -2160,62 +2242,113 @@ def technician_add(request):
     if not checkUserPermission(request, 'can_add', '/backend/technician/'):
         messages.error(request, 'You do not have permission to add a technician.')
         return render(request, '403.html', status=403)
-    
+
+    all_skills = Skill.objects.filter(deleted=False, is_active=True).order_by('name')
+    form_data = {}
+    selected_skill_ids = set()
+
     if request.method == 'POST':
-        user_id = request.POST.get('user_id')
         first_name = request.POST.get('first_name', '').strip()
         last_name = request.POST.get('last_name', '').strip()
         email = request.POST.get('email', '').strip()
         phone_number = request.POST.get('phone_number', '').strip()
-        about = request.POST.get('about', '').strip() 
-        
-        phone_error = None
-        if phone_number:
+        about = request.POST.get('about', '').strip()
+        username = request.POST.get('username', '').strip()
+        password = request.POST.get('password', '')
+        confirm_password = request.POST.get('confirm_password', '')
+        maintenance_pin = request.POST.get('maintenance_pin', '').strip()
+        skill_ids = [sid for sid in request.POST.getlist('skills') if str(sid).isdigit()]
+
+        form_data = {
+            'first_name': first_name,
+            'last_name': last_name,
+            'email': email,
+            'phone_number': phone_number,
+            'username': username,
+            'maintenance_pin': maintenance_pin,
+            'about': about,
+        }
+        selected_skill_ids = {int(s) for s in skill_ids}
+
+        errors = []
+        if not first_name:
+            errors.append('First Name is required.')
+        if not last_name:
+            errors.append('Last Name is required.')
+        if not email:
+            errors.append('Email Address is required.')
+
+        if not phone_number:
+            errors.append('Phone Number is required.')
+        else:
             try:
                 phone_number = validate_phone_value(phone_number)
             except ValidationError as exc:
-                phone_error = exc.messages[0] if exc.messages else 'Invalid phone number.'
+                errors.append(exc.messages[0] if exc.messages else 'Invalid phone number.')
 
-        if not user_id and not first_name:
-            messages.error(request, 'Please provide either a User Account or a First Name.')
-        elif phone_error:
-            messages.error(request, phone_error)
+        if not username:
+            errors.append('Username is required.')
+        elif not re.match(r'^[A-Za-z0-9._@-]{3,150}$', username):
+            errors.append('Username must be 3-150 characters and contain only letters, numbers, or . _ @ -.')
+        elif User.objects.filter(username__iexact=username).exists():
+            errors.append(f'Username "{username}" is already taken.')
+
+        if not password:
+            errors.append('Password is required.')
+        elif len(password) < 6:
+            errors.append('Password must be at least 6 characters long.')
+
+        if password != confirm_password:
+            errors.append('Password and Confirm Password do not match.')
+
+        if maintenance_pin:
+            if not re.fullmatch(r'\d{4}', maintenance_pin):
+                errors.append('Maintenance PIN must be exactly 4 digits (0-9).')
+            elif Technician.objects.filter(maintenance_pin=maintenance_pin, deleted=False).exists():
+                errors.append('This 4-digit Maintenance PIN is already assigned to another technician.')
+
+        if errors:
+            for err in errors:
+                messages.error(request, err)
         else:
-            selected_user = None
-            if user_id:
-                try:
-                    selected_user = User.objects.get(id=user_id)
-                    if Technician.objects.filter(user=selected_user, deleted=False).exists():
-                        messages.error(request, 'This user is already a technician.')
-                        return redirect('backend:technician_add')
-                except User.DoesNotExist:
-                    messages.error(request, 'Selected user does not exist.')
-                    return redirect('backend:technician_add')
-            
-            obj = Technician(
-                user=selected_user,
-                first_name=first_name,
-                last_name=last_name,
-                email=email,
-                phone_number=phone_number,
-                about=about,
-                created_by=request.user,
-                is_active=True, 
-            )
-            obj.save()
-            skill_ids = [sid for sid in request.POST.getlist('skills') if str(sid).isdigit()]
-            if skill_ids:
-                obj.skills.set(Skill.objects.filter(id__in=skill_ids, deleted=False))
-            messages.success(request, 'Technician added successfully.')
+            final_pin = maintenance_pin or Technician.generate_unique_pin()
+            with transaction.atomic():
+                new_user = User.objects.create_user(
+                    username=username,
+                    email=email,
+                    password=password,
+                    first_name=first_name,
+                    last_name=last_name,
+                )
+                new_user.is_active = True
+                new_user.is_staff = False
+                new_user.is_superuser = False
+                new_user.save(update_fields=['is_active', 'is_staff', 'is_superuser'])
+
+                obj = Technician(
+                    user=new_user,
+                    first_name=first_name,
+                    last_name=last_name,
+                    email=email,
+                    phone_number=phone_number,
+                    about=about,
+                    maintenance_pin=final_pin,
+                    created_by=request.user,
+                    is_active=True,
+                )
+                obj.save()
+                if skill_ids:
+                    obj.skills.set(Skill.objects.filter(id__in=skill_ids, deleted=False))
+
+            messages.success(request, f'Technician added successfully. Username: {username} | Maintenance PIN: {obj.maintenance_pin}')
             return redirect('backend:technician_list')
-     
-    users = User.objects.filter(is_active=True, technician_profile__isnull=True)
-    all_skills = Skill.objects.filter(deleted=False, is_active=True).order_by('name')
+
     context = {
-        'users': users,
         'all_skills': all_skills,
+        'form_data': form_data,
+        'selected_skill_ids': selected_skill_ids,
     }
-    
+
     return render(request, 'technician/add.html', context)
 
 
@@ -2225,15 +2358,18 @@ def technician_update(request, data_id):
         messages.error(request, 'You do not have permission to edit this technician.')
         return render(request, '403.html', status=403)
     
-    obj = get_object_or_404(Technician.objects.prefetch_related('skills'), pk=data_id, deleted=False)
+    obj = get_object_or_404(Technician.objects.select_related('user').prefetch_related('skills'), pk=data_id, deleted=False)
     
     if request.method == 'POST':
-        user_id = request.POST.get('user_id')
         first_name = request.POST.get('first_name', '').strip()
         last_name = request.POST.get('last_name', '').strip()
         email = request.POST.get('email', '').strip()
         phone_number = request.POST.get('phone_number', '').strip()
-        about = request.POST.get('about', '').strip() 
+        about = request.POST.get('about', '').strip()
+        username = request.POST.get('username', '').strip()
+        password = request.POST.get('password', '')
+        confirm_password = request.POST.get('confirm_password', '')
+        maintenance_pin = request.POST.get('maintenance_pin', '').strip()
         
         if phone_number:
             try:
@@ -2242,30 +2378,87 @@ def technician_update(request, data_id):
                 messages.error(request, exc.messages[0] if exc.messages else 'Invalid phone number.')
                 return redirect('backend:technician_update', data_id=obj.id)
 
-        if user_id:
-            try:
-                obj.user = User.objects.get(id=user_id)
-            except User.DoesNotExist:
-                pass
-        
-        obj.first_name = first_name
-        obj.last_name = last_name
-        obj.email = email
-        obj.phone_number = phone_number
-        obj.about = about
-        obj.updated_by = request.user
-        obj.save()
-        skill_ids = [sid for sid in request.POST.getlist('skills') if str(sid).isdigit()]
-        obj.skills.set(Skill.objects.filter(id__in=skill_ids, deleted=False))
+        errors = []
+        if not first_name:
+            errors.append('First Name is required.')
+        if not last_name:
+            errors.append('Last Name is required.')
+        if not email:
+            errors.append('Email Address is required.')
+
+        if maintenance_pin:
+            if not re.fullmatch(r'\d{4}', maintenance_pin):
+                errors.append('Maintenance PIN must be exactly 4 digits (0-9).')
+            elif Technician.objects.filter(maintenance_pin=maintenance_pin, deleted=False).exclude(pk=obj.pk).exists():
+                errors.append('This 4-digit Maintenance PIN is already assigned to another technician.')
+
+        if obj.user:
+            if password or confirm_password:
+                if len(password) < 6:
+                    errors.append('New Password must be at least 6 characters long.')
+                elif password != confirm_password:
+                    errors.append('New Password and Confirm New Password do not match.')
+        else:
+            if username or password or confirm_password:
+                if not username:
+                    errors.append('Username is required to create a login account.')
+                elif not re.match(r'^[A-Za-z0-9._@-]{3,150}$', username):
+                    errors.append('Username must be 3-150 characters and contain only letters, numbers, or . _ @ -.')
+                elif User.objects.filter(username__iexact=username).exists():
+                    errors.append(f'Username "{username}" is already taken.')
+
+                if not password:
+                    errors.append('Password is required to create a login account.')
+                elif len(password) < 6:
+                    errors.append('Password must be at least 6 characters long.')
+                elif password != confirm_password:
+                    errors.append('Password and Confirm Password do not match.')
+
+        if errors:
+            for err in errors:
+                messages.error(request, err)
+            return redirect('backend:technician_update', data_id=obj.id)
+
+        with transaction.atomic():
+            if obj.user:
+                obj.user.first_name = first_name
+                obj.user.last_name = last_name
+                obj.user.email = email
+                if password:
+                    obj.user.set_password(password)
+                obj.user.save()
+            elif username and password:
+                new_user = User.objects.create_user(
+                    username=username,
+                    email=email,
+                    password=password,
+                    first_name=first_name,
+                    last_name=last_name,
+                )
+                new_user.is_active = True
+                new_user.is_staff = False
+                new_user.is_superuser = False
+                new_user.save(update_fields=['is_active', 'is_staff', 'is_superuser'])
+                obj.user = new_user
+
+            obj.first_name = first_name
+            obj.last_name = last_name
+            obj.email = email
+            obj.phone_number = phone_number
+            obj.about = about
+            obj.maintenance_pin = maintenance_pin or obj.maintenance_pin or Technician.generate_unique_pin()
+            obj.updated_by = request.user
+            obj.save()
+            skill_ids = [sid for sid in request.POST.getlist('skills') if str(sid).isdigit()]
+            obj.skills.set(Skill.objects.filter(id__in=skill_ids, deleted=False))
+
         messages.success(request, 'Technician updated successfully.')
         return redirect('backend:technician_list')
 
-    users = User.objects.filter(is_active=True, technician_profile__isnull=True)
     all_skills = Skill.objects.filter(deleted=False, is_active=True).order_by('name')
     selected_skill_ids = set(obj.skills.values_list('id', flat=True))
     context = {
         'obj': obj,
-        'users': users,
         'all_skills': all_skills,
         'selected_skill_ids': selected_skill_ids,
     }
@@ -2274,7 +2467,11 @@ def technician_update(request, data_id):
 
 @login_required
 def technician_details(request, data_id):
-    if not checkUserPermission(request, 'can_view', '/backend/technician/'):
+    portal_tech = get_technician_portal_profile(request.user)
+    if portal_tech:
+        if portal_tech.id != data_id:
+            return redirect(_technician_home_url(portal_tech))
+    elif not checkUserPermission(request, 'can_view', '/backend/technician/'):
         messages.error(request, 'You do not have permission to view this technician.')
         return render(request, '403.html', status=403)
 
@@ -2314,12 +2511,14 @@ def technician_details(request, data_id):
             if act.ticket_id not in activity_map:
                 activity_map[act.ticket_id] = act
 
-    # Map MaintenanceRecords by ticket_id
+    # Map submitted MaintenanceRecords by ticket_id (exclude unsubmitted scheduled placeholders)
     ticket_records_map = {}
     if assigned_ticket_ids:
-        for mr in MaintenanceRecord.objects.filter(
-            ticket_id__in=assigned_ticket_ids, deleted=False
-        ).order_by('-created_at', '-id'):
+        for mr in (
+            MaintenanceRecord.objects.filter(ticket_id__in=assigned_ticket_ids, deleted=False)
+            .exclude(maintainance_status__in=['pending', 'in_progress'])
+            .order_by('-created_at', '-id')
+        ):
             ticket_records_map.setdefault(mr.ticket_id, []).append(mr)
 
     # Map checklist counts by ticket_id
@@ -2549,7 +2748,11 @@ def technician_details(request, data_id):
 @login_required
 def technician_task_detail(request, tech_id, ticket_id):
     """Dedicated Technician Task Details page reached after accepting + QR & PIN verification."""
-    if not checkUserPermission(request, 'can_view', '/backend/technician/'):
+    portal_tech = get_technician_portal_profile(request.user)
+    if portal_tech:
+        if portal_tech.id != tech_id:
+            return redirect(_technician_home_url(portal_tech))
+    elif not checkUserPermission(request, 'can_view', '/backend/technician/'):
         messages.error(request, 'You do not have permission to view this task.')
         return render(request, '403.html', status=403)
 
@@ -2594,6 +2797,7 @@ def technician_task_detail(request, tech_id, ticket_id):
     )
     service_records = list(
         MaintenanceRecord.objects.filter(ticket=ticket, deleted=False)
+        .exclude(maintainance_status__in=['pending', 'in_progress'])
         .select_related('assigned_to', 'technician', 'reviewed_by')
         .prefetch_related('components')
         .order_by('-created_at', '-id')
@@ -2672,21 +2876,45 @@ def technician_task_detail(request, tech_id, ticket_id):
                 except ValueError:
                     duration_val = None
 
-            record = MaintenanceRecord.objects.create(
-                equipment=ticket.equipment,
+            sched_record = MaintenanceRecord.objects.filter(
                 ticket=ticket,
-                record_type=record_type,
-                maintenance_date=maint_date,
-                assigned_to=tech,
-                technician=tech.user or request.user,
-                work_description=work_description,
-                parts_replaced=parts_replaced or '',
-                cost=cost_val,
-                duration_hours=duration_val,
-                maintainance_status='completed',
-                review_status='pending',
-                created_by=request.user,
-            )
+                maintenance__isnull=False,
+                maintainance_status__in=['pending', 'in_progress'],
+                deleted=False,
+            ).first()
+
+            if sched_record:
+                sched_record.equipment = ticket.equipment
+                sched_record.record_type = record_type
+                sched_record.maintenance_date = maint_date
+                sched_record.assigned_to = tech
+                sched_record.technician = tech.user or request.user
+                sched_record.work_description = work_description
+                sched_record.parts_replaced = parts_replaced or ''
+                sched_record.cost = cost_val
+                sched_record.duration_hours = duration_val
+                sched_record.maintainance_status = 'completed'
+                sched_record.review_status = 'pending'
+                sched_record.updated_by = request.user
+                sched_record.save()
+                sched_record.components.all().delete()
+                record = sched_record
+            else:
+                record = MaintenanceRecord.objects.create(
+                    equipment=ticket.equipment,
+                    ticket=ticket,
+                    record_type=record_type,
+                    maintenance_date=maint_date,
+                    assigned_to=tech,
+                    technician=tech.user or request.user,
+                    work_description=work_description,
+                    parts_replaced=parts_replaced or '',
+                    cost=cost_val,
+                    duration_hours=duration_val,
+                    maintainance_status='completed',
+                    review_status='pending',
+                    created_by=request.user,
+                )
 
             # Snapshot checklist items + feedback onto the submitted MaintenanceRecord
             for item in checklist_items:
@@ -2961,7 +3189,129 @@ def technician_delete(request, data_id):
 
 
 
-# Equipment Management 
+# Equipment Management
+def _sync_equipment_type_checklist(equipment_type_obj, request):
+    """Sync Default Checklist items (title + description) submitted from Equipment Type Add/Update forms or modals."""
+    if 'default_checklist_present' not in request.POST and 'default_checklist' not in request.POST:
+        return
+
+    submitted_ids = request.POST.getlist('default_checklist_ids')
+    submitted_titles = request.POST.getlist('default_checklist')
+    submitted_descs = request.POST.getlist('default_checklist_descriptions')
+    kept_ids = []
+    seen_titles = set()
+    order_idx = 0
+
+    for idx, raw_title in enumerate(submitted_titles):
+        title = (raw_title or '').strip()
+        if not title or title.lower() in seen_titles:
+            continue
+        seen_titles.add(title.lower())
+        order_idx += 1
+        desc = (submitted_descs[idx] if idx < len(submitted_descs) else '') or ''
+        desc = desc.strip()[:255]
+
+        raw_cid = submitted_ids[idx].strip() if idx < len(submitted_ids) else ''
+        existing_item = None
+        if raw_cid.isdigit():
+            existing_item = EquipmentTypeChecklist.objects.filter(
+                pk=int(raw_cid), equipment_type=equipment_type_obj
+            ).first()
+        if not existing_item:
+            existing_item = EquipmentTypeChecklist.objects.filter(
+                equipment_type=equipment_type_obj, title__iexact=title[:150]
+            ).first()
+
+        if existing_item:
+            existing_item.title = title[:150]
+            existing_item.description = desc
+            existing_item.order = order_idx
+            existing_item.is_active = True
+            existing_item.deleted = False
+            existing_item.updated_by = request.user
+            existing_item.save()
+            kept_ids.append(existing_item.id)
+        else:
+            created_item = EquipmentTypeChecklist.objects.create(
+                equipment_type=equipment_type_obj,
+                title=title[:150],
+                description=desc,
+                order=order_idx,
+                created_by=request.user,
+                is_active=True,
+                deleted=False,
+            )
+            kept_ids.append(created_item.id)
+
+    EquipmentTypeChecklist.objects.filter(
+        equipment_type=equipment_type_obj, deleted=False
+    ).exclude(id__in=kept_ids).update(
+        deleted=True,
+        is_active=False,
+        updated_by=request.user,
+    )
+
+
+def _get_effective_equipment_checklist(equipment_obj):
+    """Return merged checklist for an equipment: EquipmentType Default Checklist (all brands) + unit-specific EquipmentComponents."""
+    if not equipment_obj:
+        return []
+
+    merged = []
+    seen_lower = set()
+
+    if equipment_obj.equipment_type_id:
+        type_defaults = EquipmentTypeChecklist.objects.filter(
+            equipment_type_id=equipment_obj.equipment_type_id,
+            deleted=False,
+            is_active=True,
+        ).order_by('order', 'id')
+        for td in type_defaults:
+            clean = (td.title or '').strip()
+            if not clean or clean.lower() in seen_lower:
+                continue
+            seen_lower.add(clean.lower())
+            merged.append({
+                'id': '',
+                'component_id': None,
+                'type_checklist_id': td.id,
+                'name': clean,
+                'description': (td.description or '').strip(),
+                'is_type_default': True,
+            })
+
+    unit_components = EquipmentComponents.objects.filter(
+        equipment=equipment_obj,
+        deleted=False,
+        is_active=True,
+    ).order_by('id')
+    for comp in unit_components:
+        clean = (comp.name or '').strip()
+        if not clean:
+            continue
+        key = clean.lower()
+        if key in seen_lower:
+            for m in merged:
+                if m['name'].lower() == key:
+                    m['id'] = comp.id
+                    m['component_id'] = comp.id
+                    if (comp.description or '').strip():
+                        m['description'] = comp.description.strip()
+                    break
+            continue
+        seen_lower.add(key)
+        merged.append({
+            'id': comp.id,
+            'component_id': comp.id,
+            'type_checklist_id': None,
+            'name': clean,
+            'description': (comp.description or '').strip(),
+            'is_type_default': False,
+        })
+
+    return merged
+
+
 @login_required 
 def equipment_type_list(request):
     if not checkUserPermission(request, 'can_view', '/backend/equipment/equipment_type/'):
@@ -2972,11 +3322,21 @@ def equipment_type_list(request):
     status = request.GET.get('status', '').strip()
     
     qs = EquipmentType.objects.filter(deleted=False).annotate(
-        equipment_count=Count('equipment', filter=Q(equipment__deleted=False))
+        equipment_count=Count('equipment', filter=Q(equipment__deleted=False), distinct=True)
+    ).prefetch_related(
+        Prefetch(
+            'checklist_items',
+            queryset=EquipmentTypeChecklist.objects.filter(deleted=False, is_active=True).order_by('order', 'id'),
+            to_attr='active_checklist_items',
+        )
     ).order_by('id')
     
     if search:
-        qs = qs.filter(Q(name__icontains=search) | Q(description__icontains=search))
+        qs = qs.filter(
+            Q(name__icontains=search)
+            | Q(description__icontains=search)
+            | Q(checklist_items__title__icontains=search, checklist_items__deleted=False, checklist_items__is_active=True)
+        ).distinct()
     if status == 'Active':
         qs = qs.filter(is_active=True)
     elif status == 'Inactive':
@@ -2986,6 +3346,14 @@ def equipment_type_list(request):
     data_list, paginator_list, last_page = paginate_data(request, page_num, qs)
     per_page = request.GET.get('per_page', 10)
     filtered_total_count = data_list.paginator.count
+
+    for row in data_list:
+        items = getattr(row, 'active_checklist_items', [])
+        row.checklist_count = len(items)
+        row.checklist_json = json.dumps([
+            {'id': ci.id, 'title': ci.title, 'description': ci.description or ''}
+            for ci in items
+        ])
     
     context = {
         'data_list': data_list,
@@ -3015,17 +3383,33 @@ def equipment_type_add(request):
         if not name:
             messages.error(request, 'Name is required.')
         else:
-            obj = EquipmentType(
-                name=name,
-                description=description,
-                is_active=is_active,
-                created_by=request.user
-            )
-            obj.save()
-            messages.success(request, 'Equipment Type added successfully.')
-            return redirect('backend:equipment_type_list')
+            existing = EquipmentType.objects.filter(name__iexact=name).first()
+            if existing and not existing.deleted:
+                messages.error(request, f'Equipment Type "{name}" already exists.')
+                return redirect('backend:equipment_type_list')
+            elif existing and existing.deleted:
+                existing.name = name
+                existing.description = description
+                existing.is_active = is_active
+                existing.deleted = False
+                existing.updated_by = request.user
+                existing.save()
+                _sync_equipment_type_checklist(existing, request)
+                messages.success(request, 'Equipment Type added successfully.')
+                return redirect('backend:equipment_type_list')
+            else:
+                obj = EquipmentType(
+                    name=name,
+                    description=description,
+                    is_active=is_active,
+                    created_by=request.user
+                )
+                obj.save()
+                _sync_equipment_type_checklist(obj, request)
+                messages.success(request, 'Equipment Type added successfully.')
+                return redirect('backend:equipment_type_list')
     
-    return render(request, 'equipment_type/add.html', {})
+    return render(request, 'equipment_type/add.html', {'checklist_json': '[]'})
 
 
 @login_required
@@ -3042,6 +3426,8 @@ def equipment_type_update(request, data_id):
         
         if not name:
             messages.error(request, 'Name is required.')
+        elif EquipmentType.objects.filter(name__iexact=name, deleted=False).exclude(pk=obj.pk).exists():
+            messages.error(request, f'Equipment Type "{name}" already exists.')
         else:
             obj.name = name
             obj.description = description
@@ -3049,10 +3435,22 @@ def equipment_type_update(request, data_id):
                 obj.is_active = request.POST.get('is_active') != '0'
             obj.updated_by = request.user
             obj.save()
+            _sync_equipment_type_checklist(obj, request)
             messages.success(request, 'Equipment Type updated successfully.')
             return redirect('backend:equipment_type_list')
-    
-    return render(request, 'equipment_type/update.html', {'obj': obj})
+
+    checklist_items = list(
+        obj.checklist_items.filter(deleted=False, is_active=True).order_by('order', 'id')
+    )
+    checklist_json = json.dumps([
+        {'id': ci.id, 'title': ci.title, 'description': ci.description or ''}
+        for ci in checklist_items
+    ])
+    return render(
+        request,
+        'equipment_type/update.html',
+        {'obj': obj, 'checklist_items': checklist_items, 'checklist_json': checklist_json},
+    )
 
 
 @login_required
@@ -3412,7 +3810,12 @@ def quick_create_equipment_type(request):
             'id': existing.id,
             'name': existing.name,
             'already_existed': True,
-            'fields': []
+            'fields': [],
+            'default_checklist': [
+                {'id': ci.id, 'name': ci.title, 'description': ci.description or ''}
+                for ci in existing.checklist_items.filter(deleted=False, is_active=True).order_by('order', 'id')
+            ],
+            'presets': [],
         })
     
     new_type = EquipmentType.objects.create(
@@ -3425,8 +3828,127 @@ def quick_create_equipment_type(request):
         'id': new_type.id,
         'name': new_type.name,
         'already_existed': False,
-        'fields': []
+        'fields': [],
+        'default_checklist': [],
+        'presets': [],
     })
+
+
+def _assign_technician_to_equipment(
+    equipment_obj,
+    technician_id,
+    actor,
+    source_label='Equipment Registration',
+    notes='',
+    due_date=None,
+):
+    """Optionally create a maintenance Ticket & assignment when an equipment is added/linked to a building."""
+    if not equipment_obj or not equipment_obj.building_id:
+        return None, None
+    tech_str = str(technician_id or '').strip()
+    if not tech_str.isdigit():
+        return None, None
+
+    tech_obj = (
+        Technician.objects.select_related('user')
+        .filter(pk=int(tech_str), deleted=False, is_active=True)
+        .first()
+    )
+    if not tech_obj:
+        return None, None
+
+    already_active = AssignTechnician.objects.filter(
+        ticket__equipment=equipment_obj,
+        ticket__deleted=False,
+        ticket__status__in=['open', 'assigned', 'accepted', 'in_progress', 'pending_review'],
+        technician=tech_obj,
+        deleted=False,
+    ).exists()
+    if already_active:
+        return None, tech_obj
+
+    eq_label = equipment_obj.equipment_name or equipment_obj.equipment_id
+    due_dt = None
+    if due_date is not None:
+        if isinstance(due_date, datetime):
+            due_dt = timezone.make_aware(due_date) if timezone.is_naive(due_date) else due_date
+        elif isinstance(due_date, date):
+            naive_dt = datetime.combine(due_date, datetime.min.time())
+            due_dt = timezone.make_aware(naive_dt)
+
+    with transaction.atomic():
+        now = timezone.now()
+        tkt = Ticket.objects.create(
+            title=f"Maintenance — {eq_label}"[:255],
+            equipment=equipment_obj,
+            building=equipment_obj.building,
+            issue_type='routine',
+            priority='medium',
+            status='assigned',
+            issue_description=(notes or '').strip() or f"Assigned maintenance task for {eq_label}.",
+            due_date=due_dt,
+            assigned_at=now,
+            user=actor,
+            created_by=actor,
+        )
+
+        task_count = 0
+        for item in _get_effective_equipment_checklist(equipment_obj):
+            cname = (item.get('name') or item.get('title') or '').strip()
+            if not cname:
+                continue
+            cdesc = (item.get('description') or '').strip()
+            task_count += 1
+            TicketTaskItem.objects.create(
+                ticket=tkt,
+                title=cname[:255],
+                description=cdesc[:255],
+                order=task_count,
+                created_by=actor,
+            )
+
+        AssignTechnician.objects.create(
+            ticket=tkt,
+            technician=tech_obj,
+            assign_by=actor,
+        )
+        AssignActivities.objects.create(
+            ticket=tkt,
+            technician=tech_obj,
+            status='pending',
+            completion_status='pending',
+            created_by=actor,
+        )
+
+        TicketActivityLog.objects.create(
+            ticket=tkt,
+            actor=actor,
+            action_type='created',
+            description=f"Created from {source_label} ({eq_label}) with {task_count} checklist item(s).",
+            metadata={'equipment_id': equipment_obj.id, 'checklist_count': task_count},
+        )
+        TicketActivityLog.objects.create(
+            ticket=tkt,
+            actor=actor,
+            action_type='assigned',
+            description=f"Assigned to {tech_obj.display_name}.",
+            metadata={'technician_id': tech_obj.id, 'technician_name': tech_obj.display_name},
+        )
+
+        _create_notification(
+            category='task_assigned',
+            level='info',
+            title=f"Ticket #{tkt.id} assigned to {tech_obj.display_name}",
+            message=f"{tkt.title} · {task_count} checklist item(s)",
+            link_url=f"{reverse('backend:technician_details', kwargs={'data_id': tech_obj.id})}?tab=tasks",
+            actor=actor,
+            recipient=tech_obj.user,
+            ticket=tkt,
+            equipment=equipment_obj,
+            technician=tech_obj,
+        )
+
+    return tkt, tech_obj
 
 
 @login_required
@@ -3437,13 +3959,30 @@ def equipment_add(request):
         
     equipment_types = EquipmentType.objects.filter(deleted=False, is_active=True).order_by('name')
     buildings = Building.objects.filter(deleted=False, is_active=True).select_related('division', 'subdivision', 'section').order_by('name')
+    technicians = Technician.objects.filter(deleted=False, is_active=True).order_by('first_name', 'last_name')
     
     # Query distinct brands or provide curated defaults
     existing_brands = list(Equipment.objects.filter(deleted=False).exclude(brand='').values_list('brand', flat=True).distinct().order_by('brand'))
     default_brands = ['Carrier', 'Caterpillar', 'Cummins', 'Daikin', 'Honeywell', 'Otis', 'Schindler', 'Siemens']
     all_brands = sorted(list(set(existing_brands + default_brands)))
 
-    # Serialize equipment types with their dynamic data_fields
+    # Serialize equipment types with their dynamic data_fields, default checklist, and component presets
+    type_checklists_by_type = {}
+    for tc in EquipmentTypeChecklist.objects.filter(deleted=False, is_active=True).order_by('order', 'id'):
+        type_checklists_by_type.setdefault(tc.equipment_type_id, []).append({
+            'id': tc.id,
+            'name': tc.title,
+            'description': tc.description or '',
+        })
+
+    presets_by_type = {}
+    for pr in EquipmentComponentPreset.objects.filter(deleted=False, is_active=True).order_by('name'):
+        presets_by_type.setdefault(pr.equipment_type_id, []).append({
+            'id': pr.id,
+            'name': pr.name,
+            'description': pr.description or '',
+        })
+
     equipment_types_data = []
     for et in equipment_types:
         fields = [
@@ -3459,6 +3998,8 @@ def equipment_add(request):
             'id': et.id,
             'name': et.name,
             'fields': fields,
+            'default_checklist': type_checklists_by_type.get(et.id, []),
+            'presets': presets_by_type.get(et.id, []),
         })
     
     # Serialize buildings with metadata for review step
@@ -3507,6 +4048,7 @@ def equipment_add(request):
         floor_location = request.POST.get('floor_location', '').strip() if assign_to_building else ''
         room_location = request.POST.get('room_location', '').strip() if assign_to_building else ''
         installment_date = request.POST.get('installment_date', '').strip() if assign_to_building else None
+        assigned_technician_id = (request.POST.get('assigned_technician_id') or '').strip() if assign_to_building else ''
         purchase_date = request.POST.get('purchase_date', '').strip() or None
         warranty_expire_date = request.POST.get('warranty_expire_date', '').strip() or None
         installation_notes = request.POST.get('installation_notes', '').strip() if assign_to_building else ''
@@ -3554,6 +4096,7 @@ def equipment_add(request):
                 'buildings': buildings,
                 'buildings_json': json.dumps(buildings_data),
                 'brands': all_brands,
+                'technicians': technicians,
                 'from_building': from_building_id,
             }
             return render(request, 'equipment/add.html', context)
@@ -3574,6 +4117,33 @@ def equipment_add(request):
         except (ValueError, TypeError):
             t_id = None
 
+        parsed_installment_date = None
+        if installment_date:
+            try:
+                parsed_installment_date = timezone.make_aware(datetime.strptime(installment_date, '%Y-%m-%d'))
+            except ValueError:
+                parsed_installment_date = None
+
+        parsed_last_maintenance_date = None
+        if last_maintenance_date:
+            try:
+                parsed_last_maintenance_date = datetime.strptime(last_maintenance_date, '%Y-%m-%d').date()
+            except ValueError:
+                parsed_last_maintenance_date = None
+
+        parsed_next_service_due = None
+        if next_service_due:
+            try:
+                parsed_next_service_due = datetime.strptime(next_service_due, '%Y-%m-%d').date()
+            except ValueError:
+                parsed_next_service_due = None
+        if parsed_next_service_due is None:
+            parsed_next_service_due = _compute_next_service_due(
+                parsed_last_maintenance_date or parsed_installment_date,
+                m_days,
+                frequency_unit,
+            )
+
         obj = Equipment(
             equipment_id=equipment_id,
             equipment_name=equipment_name,
@@ -3584,14 +4154,14 @@ def equipment_add(request):
             serial_number=serial_number,
             floor_location=floor_location,
             room_location=room_location,
-            installment_date=installment_date if installment_date else None,
+            installment_date=parsed_installment_date,
             purchase_date=purchase_date if purchase_date else None,
             warranty_expire_date=warranty_expire_date if warranty_expire_date else None,
             installation_notes=installation_notes,
             maintenance_period_days=m_days,
             frequency_unit=frequency_unit,
-            last_maintenance_date=last_maintenance_date if last_maintenance_date else None,
-            next_service_due=next_service_due if next_service_due else None,
+            last_maintenance_date=parsed_last_maintenance_date,
+            next_service_due=parsed_next_service_due,
             maintenance_notes=maintenance_notes,
             status=status if status else 'active',
             custom_fields=custom_fields,
@@ -3601,6 +4171,79 @@ def equipment_add(request):
         )
         obj.save()
 
+        # Save Equipment Components Checklist items (and sync newly added items to EquipmentType Default Checklist)
+        submitted_checklist_names = request.POST.getlist('component_checklist')
+        submitted_checklist_descs = request.POST.getlist('component_checklist_descriptions')
+        if not submitted_checklist_names and 'component_checklist_present' not in request.POST and t_id:
+            type_seed = list(
+                EquipmentTypeChecklist.objects.filter(
+                    equipment_type_id=t_id, deleted=False, is_active=True
+                )
+                .order_by('order', 'id')
+                .values_list('title', 'description')
+            )
+            submitted_checklist_names = [x[0] for x in type_seed]
+            submitted_checklist_descs = [x[1] or '' for x in type_seed]
+
+        next_type_order = (
+            EquipmentTypeChecklist.objects.filter(equipment_type_id=t_id, deleted=False).count()
+            if t_id else 0
+        )
+        seen_comp_names = set()
+        for idx, raw_cname in enumerate(submitted_checklist_names):
+            cname = (raw_cname or '').strip()
+            if not cname or cname.lower() in seen_comp_names:
+                continue
+            seen_comp_names.add(cname.lower())
+            cdesc = ((submitted_checklist_descs[idx] if idx < len(submitted_checklist_descs) else '') or '').strip()
+            EquipmentComponents.objects.create(
+                equipment=obj,
+                name=cname[:100],
+                description=cdesc,
+                created_by=request.user,
+                is_active=True,
+                deleted=False,
+            )
+            if t_id:
+                existing_tc = EquipmentTypeChecklist.objects.filter(
+                    equipment_type_id=t_id, title__iexact=cname[:150]
+                ).first()
+                if not existing_tc:
+                    next_type_order += 1
+                    EquipmentTypeChecklist.objects.create(
+                        equipment_type_id=t_id,
+                        title=cname[:150],
+                        description=cdesc[:255],
+                        order=next_type_order,
+                        created_by=request.user,
+                        is_active=True,
+                        deleted=False,
+                    )
+                elif existing_tc.deleted:
+                    next_type_order += 1
+                    existing_tc.title = cname[:150]
+                    existing_tc.description = cdesc[:255]
+                    existing_tc.order = next_type_order
+                    existing_tc.deleted = False
+                    existing_tc.is_active = True
+                    existing_tc.updated_by = request.user
+                    existing_tc.save()
+                elif cdesc and not existing_tc.description:
+                    existing_tc.description = cdesc[:255]
+                    existing_tc.updated_by = request.user
+                    existing_tc.save()
+
+        assigned_tech = None
+        if assign_to_building and obj.building_id and assigned_technician_id:
+            _assigned_tkt, assigned_tech = _assign_technician_to_equipment(
+                obj,
+                assigned_technician_id,
+                request.user,
+                source_label='Equipment Registration',
+                notes=installation_notes or maintenance_notes,
+                due_date=obj.next_service_due,
+            )
+
         detail_url = reverse('backend:equipment_detail', kwargs={'data_id': obj.id})
         redirect_url = (
             reverse('backend:building_details', kwargs={'data_id': from_building_id})
@@ -3608,9 +4251,14 @@ def equipment_add(request):
             else reverse('backend:equipment_list')
         )
         building_name = obj.building.name if obj.building else "Unassigned"
+        success_msg = (
+            f'Equipment registered and assigned to {assigned_tech.display_name}.'
+            if assigned_tech
+            else 'Equipment registered successfully.'
+        )
 
         if is_ajax:
-            messages.success(request, 'Equipment registered successfully.')
+            messages.success(request, success_msg)
             return JsonResponse({
                 'success': True,
                 'equipment_id': obj.id,
@@ -3619,10 +4267,10 @@ def equipment_add(request):
                 'building_name': building_name,
                 'detail_url': detail_url,
                 'redirect_url': redirect_url,
-                'message': 'Equipment registered successfully.'
+                'message': success_msg,
             })
 
-        messages.success(request, 'Equipment registered successfully.')
+        messages.success(request, success_msg)
         if from_building_id:
             return redirect('backend:building_details', data_id=from_building_id)
         return redirect('backend:equipment_list')
@@ -3636,6 +4284,7 @@ def equipment_add(request):
         'buildings': buildings,
         'buildings_json': json.dumps(buildings_data),
         'brands': all_brands,
+        'technicians': technicians,
         'from_building': from_building_id,
         'initial_type_id': initial_type_id,
     }
@@ -3653,6 +4302,7 @@ def equipment_update(request, data_id):
 
     equipment_types = EquipmentType.objects.filter(deleted=False, is_active=True).order_by('name')
     buildings = Building.objects.filter(deleted=False, is_active=True).select_related('division', 'subdivision', 'section').order_by('name')
+    technicians = Technician.objects.filter(deleted=False, is_active=True).order_by('first_name', 'last_name')
 
     existing_brands = list(
         Equipment.objects.filter(deleted=False)
@@ -3662,6 +4312,22 @@ def equipment_update(request, data_id):
     )
     default_brands = ['Daikin', 'Carrier', 'Otis', 'KONE', 'Schindler', 'Caterpillar', 'Cummins', 'Mitsubishi', 'Siemens', 'Honeywell', 'Schneider Electric', 'ABB', 'Trane', 'York', 'Grundfos']
     all_brands = sorted(list(set(existing_brands + default_brands)))
+
+    type_checklists_by_type = {}
+    for tc in EquipmentTypeChecklist.objects.filter(deleted=False, is_active=True).order_by('order', 'id'):
+        type_checklists_by_type.setdefault(tc.equipment_type_id, []).append({
+            'id': tc.id,
+            'name': tc.title,
+            'description': tc.description or '',
+        })
+
+    presets_by_type = {}
+    for pr in EquipmentComponentPreset.objects.filter(deleted=False, is_active=True).order_by('name'):
+        presets_by_type.setdefault(pr.equipment_type_id, []).append({
+            'id': pr.id,
+            'name': pr.name,
+            'description': pr.description or '',
+        })
 
     equipment_types_data = []
     for et in equipment_types:
@@ -3679,6 +4345,8 @@ def equipment_update(request, data_id):
             'name': et.name,
             'description': et.description or '',
             'fields': fields,
+            'default_checklist': type_checklists_by_type.get(et.id, []),
+            'presets': presets_by_type.get(et.id, []),
         })
 
     buildings_data = []
@@ -3717,6 +4385,7 @@ def equipment_update(request, data_id):
         room_location = request.POST.get('room_location', '').strip() if assign_to_building else ''
 
         installment_date_str = request.POST.get('installment_date', '').strip() if assign_to_building else ''
+        assigned_technician_id = (request.POST.get('assigned_technician_id') or '').strip() if assign_to_building else ''
         purchase_date_str = request.POST.get('purchase_date', '').strip()
         warranty_expire_date_str = request.POST.get('warranty_expire_date', '').strip()
         installation_notes = request.POST.get('installation_notes', '').strip() if assign_to_building else ''
@@ -3798,13 +4467,12 @@ def equipment_update(request, data_id):
                 next_service_due = datetime.strptime(next_service_due_str, '%Y-%m-%d').date()
             except ValueError:
                 next_service_due = None
-        elif last_maintenance_date:
-            if frequency_unit == 'Months':
-                next_service_due = last_maintenance_date + timedelta(days=maintenance_period_days * 30)
-            elif frequency_unit == 'Years':
-                next_service_due = last_maintenance_date + timedelta(days=maintenance_period_days * 365)
-            else:
-                next_service_due = last_maintenance_date + timedelta(days=maintenance_period_days)
+        if next_service_due is None:
+            next_service_due = _compute_next_service_due(
+                last_maintenance_date or installment_date,
+                maintenance_period_days,
+                frequency_unit,
+            )
 
         obj.equipment_id = equipment_id
         obj.equipment_name = equipment_name
@@ -3829,6 +4497,95 @@ def equipment_update(request, data_id):
         obj.updated_by = request.user
         obj.save()
 
+        # Sync Equipment Components Checklist items when submitted from the wizard
+        if 'component_checklist_present' in request.POST or 'component_checklist' in request.POST:
+            submitted_comp_ids = request.POST.getlist('component_checklist_ids')
+            submitted_comp_names = request.POST.getlist('component_checklist')
+            submitted_comp_descs = request.POST.getlist('component_checklist_descriptions')
+            kept_comp_ids = []
+            seen_comp_names = set()
+            next_type_order = (
+                EquipmentTypeChecklist.objects.filter(equipment_type_id=obj.equipment_type_id, deleted=False).count()
+                if obj.equipment_type_id else 0
+            )
+
+            for idx, raw_cname in enumerate(submitted_comp_names):
+                cname = (raw_cname or '').strip()
+                if not cname or cname.lower() in seen_comp_names:
+                    continue
+                seen_comp_names.add(cname.lower())
+                cdesc = ((submitted_comp_descs[idx] if idx < len(submitted_comp_descs) else '') or '').strip()
+                raw_cid = submitted_comp_ids[idx].strip() if idx < len(submitted_comp_ids) else ''
+                existing_comp = None
+                if raw_cid.isdigit():
+                    existing_comp = EquipmentComponents.objects.filter(pk=int(raw_cid), equipment=obj).first()
+                if not existing_comp:
+                    existing_comp = EquipmentComponents.objects.filter(equipment=obj, name__iexact=cname).first()
+
+                if existing_comp:
+                    existing_comp.name = cname[:100]
+                    existing_comp.description = cdesc
+                    existing_comp.is_active = True
+                    existing_comp.deleted = False
+                    existing_comp.updated_by = request.user
+                    existing_comp.save()
+                    kept_comp_ids.append(existing_comp.id)
+                else:
+                    new_comp = EquipmentComponents.objects.create(
+                        equipment=obj,
+                        name=cname[:100],
+                        description=cdesc,
+                        created_by=request.user,
+                        is_active=True,
+                        deleted=False,
+                    )
+                    kept_comp_ids.append(new_comp.id)
+
+                if obj.equipment_type_id:
+                    existing_tc = EquipmentTypeChecklist.objects.filter(
+                        equipment_type_id=obj.equipment_type_id, title__iexact=cname[:150]
+                    ).first()
+                    if not existing_tc:
+                        next_type_order += 1
+                        EquipmentTypeChecklist.objects.create(
+                            equipment_type_id=obj.equipment_type_id,
+                            title=cname[:150],
+                            description=cdesc[:255],
+                            order=next_type_order,
+                            created_by=request.user,
+                            is_active=True,
+                            deleted=False,
+                        )
+                    elif existing_tc.deleted:
+                        next_type_order += 1
+                        existing_tc.title = cname[:150]
+                        existing_tc.description = cdesc[:255]
+                        existing_tc.order = next_type_order
+                        existing_tc.deleted = False
+                        existing_tc.is_active = True
+                        existing_tc.updated_by = request.user
+                        existing_tc.save()
+                    elif cdesc and not existing_tc.description:
+                        existing_tc.description = cdesc[:255]
+                        existing_tc.updated_by = request.user
+                        existing_tc.save()
+
+            EquipmentComponents.objects.filter(equipment=obj, deleted=False).exclude(id__in=kept_comp_ids).update(
+                deleted=True,
+                is_active=False,
+                updated_by=request.user,
+            )
+
+        if assign_to_building and obj.building_id and assigned_technician_id:
+            _assign_technician_to_equipment(
+                obj,
+                assigned_technician_id,
+                request.user,
+                source_label='Equipment Update',
+                notes=installation_notes or maintenance_notes,
+                due_date=obj.next_service_due,
+            )
+
         redirect_url = reverse('backend:equipment_list')
         if is_ajax:
             messages.success(request, 'Equipment updated successfully.')
@@ -3846,6 +4603,28 @@ def equipment_update(request, data_id):
         messages.success(request, 'Equipment updated successfully.')
         return redirect('backend:equipment_list')
 
+    existing_components = [
+        {
+            'id': item['component_id'] or '',
+            'name': item['name'],
+            'description': item['description'] or '',
+            'is_type_default': item['is_type_default'],
+        }
+        for item in _get_effective_equipment_checklist(obj)
+    ]
+
+    current_assign = (
+        AssignTechnician.objects.filter(
+            ticket__equipment=obj,
+            ticket__deleted=False,
+            ticket__status__in=['open', 'assigned', 'accepted', 'in_progress', 'pending_review'],
+            deleted=False,
+            technician__deleted=False,
+        )
+        .order_by('-assigned_at', '-id')
+        .first()
+    )
+
     context = {
         'is_edit': True,
         'obj': obj,
@@ -3854,9 +4633,12 @@ def equipment_update(request, data_id):
         'buildings': buildings,
         'buildings_json': json.dumps(buildings_data),
         'brands': all_brands,
+        'technicians': technicians,
+        'current_assigned_technician_id': current_assign.technician_id if current_assign else None,
         'from_building': obj.building_id,
         'initial_type_id': obj.equipment_type_id,
         'existing_custom_fields_json': json.dumps(obj.custom_fields or {}),
+        'existing_components_json': json.dumps(existing_components),
     }
     return render(request, 'equipment/add.html', context)
 
@@ -3900,6 +4682,217 @@ def equipment_detail(request, data_id):
         deleted=False,
     )
 
+    can_assign_technician = bool(
+        checkUserPermission(request, 'can_update', '/backend/equipment/equipment/')
+        or checkUserPermission(request, 'can_add', '/backend/ticket/ticket/')
+    )
+
+    if request.method == 'POST' and (request.POST.get('action') or '').strip() == 'assign_technician':
+        if not can_assign_technician:
+            messages.error(request, 'You do not have permission to assign a technician to this equipment.')
+            return render(request, '403.html', status=403)
+
+        if not obj.building_id:
+            messages.error(request, 'Please assign a building to this equipment before assigning a technician.')
+            return redirect('backend:equipment_detail', data_id=obj.id)
+
+        technician_id = (request.POST.get('technician_id') or '').strip()
+        tech_obj = (
+            Technician.objects.select_related('user')
+            .filter(pk=int(technician_id), deleted=False, is_active=True)
+            .first()
+            if technician_id.isdigit()
+            else None
+        )
+        if not tech_obj:
+            messages.error(request, 'Please select a valid active technician.')
+            return redirect('backend:equipment_detail', data_id=obj.id)
+
+        eq_label = obj.equipment_name or obj.equipment_id
+        title = (request.POST.get('title') or '').strip() or f"Maintenance — {eq_label}"
+        issue_type = (request.POST.get('issue_type') or 'routine').strip()
+        if issue_type not in dict(Ticket.ISSUE_TYPE_CHOICES):
+            issue_type = 'routine'
+        priority = (request.POST.get('priority') or 'medium').strip()
+        if priority not in dict(Ticket.PRIORITY_CHOICES):
+            priority = 'medium'
+
+        due_dt = None
+        due_date_str = (request.POST.get('due_date') or '').strip()
+        if due_date_str:
+            try:
+                parsed_due = datetime.strptime(due_date_str, '%Y-%m-%d')
+                due_dt = timezone.make_aware(parsed_due) if timezone.is_naive(parsed_due) else parsed_due
+            except ValueError:
+                due_dt = None
+
+        notes = (request.POST.get('notes') or '').strip() or f"Assigned maintenance task for {eq_label}."
+        include_checklist = request.POST.get('include_checklist') == '1'
+
+        with transaction.atomic():
+            now = timezone.now()
+            tkt = Ticket.objects.create(
+                title=title[:255],
+                equipment=obj,
+                building=obj.building,
+                issue_type=issue_type,
+                priority=priority,
+                status='assigned',
+                issue_description=notes,
+                due_date=due_dt,
+                assigned_at=now,
+                user=request.user,
+                created_by=request.user,
+            )
+
+            task_count = 0
+            if include_checklist:
+                for item in _get_effective_equipment_checklist(obj):
+                    cname = (item.get('name') or item.get('title') or '').strip()
+                    if not cname:
+                        continue
+                    cdesc = (item.get('description') or '').strip()
+                    task_count += 1
+                    TicketTaskItem.objects.create(
+                        ticket=tkt,
+                        title=cname[:255],
+                        description=cdesc[:255],
+                        order=task_count,
+                        created_by=request.user,
+                    )
+
+            AssignTechnician.objects.create(
+                ticket=tkt,
+                technician=tech_obj,
+                assign_by=request.user,
+            )
+            AssignActivities.objects.create(
+                ticket=tkt,
+                technician=tech_obj,
+                status='pending',
+                completion_status='pending',
+                created_by=request.user,
+            )
+
+            TicketActivityLog.objects.create(
+                ticket=tkt,
+                actor=request.user,
+                action_type='created',
+                description=f"Created from Equipment Details ({eq_label}) with {task_count} checklist item(s).",
+                metadata={'equipment_id': obj.id, 'checklist_count': task_count},
+            )
+            TicketActivityLog.objects.create(
+                ticket=tkt,
+                actor=request.user,
+                action_type='assigned',
+                description=f"Assigned to {tech_obj.display_name}.",
+                metadata={'technician_id': tech_obj.id, 'technician_name': tech_obj.display_name},
+            )
+
+            _create_notification(
+                category='task_assigned',
+                level='info',
+                title=f"Ticket #{tkt.id} assigned to {tech_obj.display_name}",
+                message=f"{tkt.title} · {task_count} checklist item(s)",
+                link_url=f"{reverse('backend:technician_details', kwargs={'data_id': tech_obj.id})}?tab=tasks",
+                actor=request.user,
+                recipient=tech_obj.user,
+                ticket=tkt,
+                equipment=obj,
+                technician=tech_obj,
+            )
+
+        messages.success(request, f'Assigned {tech_obj.display_name} to Ticket #{tkt.id} ({task_count} checklist item(s)).')
+        return redirect(f"{reverse('backend:equipment_detail', kwargs={'data_id': obj.id})}?tab=tickets")
+
+    if request.method == 'POST' and (request.POST.get('action') or '').strip() == 'remove_technician':
+        if not can_assign_technician:
+            messages.error(request, 'You do not have permission to remove a technician from this equipment.')
+            return render(request, '403.html', status=403)
+
+        source = (request.POST.get('source') or 'ticket').strip()
+        assignment_id = (request.POST.get('assignment_id') or '').strip()
+        next_tab = (request.POST.get('tab') or 'tickets').strip()
+        if next_tab not in ('history', 'tickets'):
+            next_tab = 'tickets'
+        redirect_url = f"{reverse('backend:equipment_detail', kwargs={'data_id': obj.id})}?tab={next_tab}"
+
+        if not assignment_id.isdigit():
+            messages.error(request, 'Invalid technician assignment selected.')
+            return redirect(redirect_url)
+
+        with transaction.atomic():
+            if source == 'ticket':
+                assign_obj = (
+                    AssignTechnician.objects.select_related('ticket', 'technician')
+                    .filter(pk=int(assignment_id), ticket__equipment=obj, deleted=False)
+                    .first()
+                )
+                if not assign_obj:
+                    messages.error(request, 'Assigned technician record not found.')
+                    return redirect(redirect_url)
+
+                tech_name = assign_obj.technician.display_name if assign_obj.technician else 'Technician'
+                assign_obj.deleted = True
+                assign_obj.is_active = False
+                assign_obj.save(update_fields=['deleted', 'is_active'])
+
+                if assign_obj.technician_id:
+                    AssignActivities.objects.filter(
+                        ticket=assign_obj.ticket,
+                        technician=assign_obj.technician,
+                        is_active=True,
+                    ).update(is_active=False, completion_status='cancelled', updated_by=request.user)
+
+                    MaintenanceRecord.objects.filter(
+                        ticket=assign_obj.ticket,
+                        assigned_to=assign_obj.technician,
+                        deleted=False,
+                        maintainance_status__in=['pending', 'in_progress'],
+                    ).update(assigned_to=None, updated_by=request.user)
+
+                if (
+                    assign_obj.ticket.status == 'assigned'
+                    and not AssignTechnician.objects.filter(ticket=assign_obj.ticket, deleted=False).exists()
+                ):
+                    assign_obj.ticket.status = 'open'
+                    assign_obj.ticket.updated_by = request.user
+                    assign_obj.ticket.save(update_fields=['status', 'updated_by'])
+
+                TicketActivityLog.objects.create(
+                    ticket=assign_obj.ticket,
+                    actor=request.user,
+                    action_type='status_changed',
+                    description=f"Removed technician {tech_name} from Ticket #{assign_obj.ticket.id} via Equipment Details.",
+                    metadata={
+                        'technician_id': assign_obj.technician_id,
+                        'technician_name': tech_name,
+                        'action': 'removed_technician',
+                    },
+                )
+                messages.success(request, f'Removed {tech_name} from Ticket #{assign_obj.ticket.id}.')
+
+            elif source == 'maintenance_record':
+                mr = (
+                    MaintenanceRecord.objects.select_related('assigned_to')
+                    .filter(pk=int(assignment_id), equipment=obj, deleted=False, assigned_to__isnull=False)
+                    .first()
+                )
+                if not mr:
+                    messages.error(request, 'Assigned maintenance technician record not found.')
+                    return redirect(redirect_url)
+
+                tech_name = mr.assigned_to.display_name
+                mr.assigned_to = None
+                mr.updated_by = request.user
+                mr.save(update_fields=['assigned_to', 'updated_by'])
+                messages.success(request, f'Removed {tech_name} from Service #{mr.id}.')
+
+            else:
+                messages.error(request, 'Unsupported assignment type.')
+
+        return redirect(redirect_url)
+
     today = timezone.localdate()
 
     # Maintenance schedule due status
@@ -3931,6 +4924,7 @@ def equipment_detail(request, data_id):
     # Components & custom specs
     components = list(obj.components.filter(deleted=False, is_active=True).order_by('name'))
     component_presets = list(obj.component_preset.filter(deleted=False, is_active=True).order_by('name'))
+    effective_checklist = _get_effective_equipment_checklist(obj)
     custom_fields_list = []
     if isinstance(obj.custom_fields, dict):
         for k, v in obj.custom_fields.items():
@@ -3960,6 +4954,55 @@ def equipment_detail(request, data_id):
     total_tickets = all_tickets_qs.count()
     open_tickets = all_tickets_qs.filter(status__in=['open', 'assigned', 'accepted', 'in_progress', 'pending_review']).count()
     resolved_tickets = all_tickets_qs.filter(status__in=['resolved', 'closed']).count()
+
+    ticket_assignments_qs = (
+        AssignTechnician.objects.filter(
+            ticket__equipment=obj,
+            ticket__deleted=False,
+            ticket__status__in=['open', 'assigned', 'accepted', 'in_progress', 'pending_review'],
+            deleted=False,
+            technician__deleted=False,
+        )
+        .select_related('technician', 'ticket')
+        .order_by('-assigned_at', '-id')
+    )
+    active_assignments = [
+        {
+            'source': 'ticket',
+            'assignment_id': a.id,
+            'technician': a.technician,
+            'ticket': a.ticket,
+            'ref_label': f"Ticket #{a.ticket.id}",
+            'ref_url': reverse('backend:ticket_detail', kwargs={'data_id': a.ticket.id}),
+            'assigned_at': a.assigned_at,
+            'status': a.ticket.status,
+        }
+        for a in ticket_assignments_qs
+    ]
+
+    direct_mr_qs = (
+        MaintenanceRecord.objects.filter(
+            equipment=obj,
+            deleted=False,
+            ticket__isnull=True,
+            assigned_to__isnull=False,
+            assigned_to__deleted=False,
+            maintainance_status__in=['pending', 'in_progress'],
+        )
+        .select_related('assigned_to', 'maintenance')
+        .order_by('-maintenance_date', '-id')
+    )
+    for mr in direct_mr_qs:
+        active_assignments.append({
+            'source': 'maintenance_record',
+            'assignment_id': mr.id,
+            'technician': mr.assigned_to,
+            'ticket': None,
+            'ref_label': mr.maintenance.maintenance_id if mr.maintenance_id and getattr(mr.maintenance, 'maintenance_id', None) else f"Service #{mr.id}",
+            'ref_url': reverse('backend:maintenance_detail', kwargs={'data_id': mr.maintenance_id}) if mr.maintenance_id else reverse('backend:maintenance_record_detail', kwargs={'record_id': mr.id}),
+            'assigned_at': mr.created_at,
+            'status': 'in_progress' if mr.maintainance_status == 'in_progress' else 'assigned',
+        })
 
     # Inline QR preview
     qr_base64 = ''
@@ -4023,7 +5066,8 @@ def equipment_detail(request, data_id):
         'obj': obj,
         'components': components,
         'component_presets': component_presets,
-        'total_components': len(components) + len(component_presets),
+        'effective_checklist': effective_checklist,
+        'total_components': len(effective_checklist),
         'custom_fields_list': custom_fields_list,
         'service_due_state': service_due_state,
         'service_due_days': service_due_days,
@@ -4048,6 +5092,11 @@ def equipment_detail(request, data_id):
         'selected_type': selected_type,
         'selected_source': selected_source,
         'selected_ticket_status': selected_ticket_status,
+        'technicians': Technician.objects.filter(deleted=False, is_active=True).order_by('first_name', 'last_name'),
+        'active_assignments': active_assignments,
+        'can_assign_technician': can_assign_technician,
+        'issue_type_choices': Ticket.ISSUE_TYPE_CHOICES,
+        'priority_choices': Ticket.PRIORITY_CHOICES,
     }
     return render(request, 'equipment/detail.html', context)
 
@@ -4073,6 +5122,9 @@ def qr_equipement_views(request, data_id):
     building_param = obj.building_id or ''
     ticket_param = (request.GET.get('ticket') or '').strip()
     technician_param = (request.GET.get('technician') or '').strip()
+    portal_tech = get_technician_portal_profile(request.user)
+    if portal_tech:
+        technician_param = str(portal_tech.id)
 
     extra_qs = f"&ticket={ticket_param}" if ticket_param else ""
     if technician_param:
@@ -4111,22 +5163,44 @@ def qr_equipement_views(request, data_id):
 
 # ======================================== Maintenance Record Review & Ticket Workflow Helpers ========================================
 
+def _compute_next_service_due(base_date, period=90, unit='Days'):
+    """Compute next service due date from a base date (last maintenance or installation date) + cycle."""
+    if base_date is None:
+        return None
+    if isinstance(base_date, datetime):
+        base_date = timezone.localtime(base_date).date() if timezone.is_aware(base_date) else base_date.date()
+
+    try:
+        period_val = int(period or 90)
+    except (TypeError, ValueError):
+        period_val = 90
+    if period_val <= 0:
+        period_val = 90
+
+    unit_norm = (unit or 'Days').strip()
+    if unit_norm == 'Weeks':
+        return base_date + timedelta(days=period_val * 7)
+    if unit_norm == 'Months':
+        total_months = (base_date.month - 1) + period_val
+        year = base_date.year + total_months // 12
+        month = (total_months % 12) + 1
+        day = min(base_date.day, calendar.monthrange(year, month)[1])
+        return date(year, month, day)
+    if unit_norm == 'Years':
+        year = base_date.year + period_val
+        day = min(base_date.day, calendar.monthrange(year, base_date.month)[1])
+        return date(year, base_date.month, day)
+    return base_date + timedelta(days=period_val)
+
+
 def _recalculate_equipment_service_dates(equipment, service_date):
     """Update equipment's last_maintenance_date, next_service_due, and restore active status after approved service."""
     if not equipment or not service_date:
         return
     equipment.last_maintenance_date = service_date
-    period = equipment.maintenance_period_days or 90
-    unit = (equipment.frequency_unit or 'Days').strip()
-    if unit == 'Weeks':
-        delta = timedelta(days=period * 7)
-    elif unit == 'Months':
-        delta = timedelta(days=period * 30)
-    elif unit == 'Years':
-        delta = timedelta(days=period * 365)
-    else:
-        delta = timedelta(days=period)
-    equipment.next_service_due = service_date + delta
+    equipment.next_service_due = _compute_next_service_due(
+        service_date, equipment.maintenance_period_days, equipment.frequency_unit
+    )
     if equipment.status in ('in_repair', 'under_maintenance'):
         equipment.status = 'active'
     equipment.save()
@@ -4435,7 +5509,8 @@ def ticket_list(request):
 
 @login_required
 def ticket_detail(request, data_id):
-    if not checkUserPermission(request, 'can_view', '/backend/ticket/ticket/'):
+    portal_tech = get_technician_portal_profile(request.user)
+    if not portal_tech and not checkUserPermission(request, 'can_view', '/backend/ticket/ticket/'):
         messages.error(request, 'You do not have permission to view this ticket.')
         return render(request, '403.html', status=403)
 
@@ -4446,6 +5521,10 @@ def ticket_detail(request, data_id):
         pk=data_id,
         deleted=False,
     )
+
+    if portal_tech and not AssignTechnician.objects.filter(ticket=obj, technician=portal_tech, deleted=False).exists():
+        messages.error(request, 'You do not have access to this ticket.')
+        return redirect(_technician_home_url(portal_tech))
 
     def _safe_redirect():
         next_url = (request.POST.get('next') or '').strip()
@@ -4468,16 +5547,21 @@ def ticket_detail(request, data_id):
         return act
 
     if request.method == 'POST':
-        if not checkUserPermission(request, 'can_update', '/backend/ticket/ticket/'):
+        action = (request.POST.get('action') or '').strip()
+        allowed_tech_actions = ('accept_task', 'reject_task', 'start_work', 'submit_work', 'complete_service')
+        if portal_tech:
+            if action not in allowed_tech_actions:
+                messages.error(request, 'You do not have permission to perform that action.')
+                return _safe_redirect()
+        elif not checkUserPermission(request, 'can_update', '/backend/ticket/ticket/'):
             messages.error(request, 'You do not have permission to update this ticket.')
             return _safe_redirect()
 
-        action = (request.POST.get('action') or '').strip()
         now = timezone.now()
 
         # ── 1. Technician Accepts Assigned Task ─────────────────────────────
         if action == 'accept_task':
-            tech_id = (request.POST.get('technician_id') or '').strip()
+            tech_id = str(portal_tech.id) if portal_tech else (request.POST.get('technician_id') or '').strip()
             assign_qs = obj.assigned_technicians.filter(deleted=False).select_related('technician')
             if tech_id:
                 assign_link = assign_qs.filter(technician_id=tech_id).first()
@@ -4539,7 +5623,7 @@ def ticket_detail(request, data_id):
 
         # ── 2. Technician Rejects Assigned Task ─────────────────────────────
         if action == 'reject_task':
-            tech_id = (request.POST.get('technician_id') or '').strip()
+            tech_id = str(portal_tech.id) if portal_tech else (request.POST.get('technician_id') or '').strip()
             reject_reason = (request.POST.get('reject_reason') or '').strip()
             assign_qs = obj.assigned_technicians.filter(deleted=False).select_related('technician')
             assign_link = assign_qs.filter(technician_id=tech_id).first() if tech_id else assign_qs.first()
@@ -4589,7 +5673,7 @@ def ticket_detail(request, data_id):
 
         # ── 3. Technician Starts Work (STRICT: Must Accept First) ───────────
         if action == 'start_work':
-            tech_id = (request.POST.get('technician_id') or '').strip()
+            tech_id = str(portal_tech.id) if portal_tech else (request.POST.get('technician_id') or '').strip()
             accepted_qs = AssignActivities.objects.filter(
                 ticket=obj, is_active=True, status='accepted'
             ).select_related('technician')
@@ -4654,7 +5738,7 @@ def ticket_detail(request, data_id):
             parts_replaced = request.POST.get('parts_replaced', '').strip()
             cost_raw = request.POST.get('cost', '').strip()
             duration_raw = request.POST.get('duration_hours', '').strip()
-            service_tech_id = request.POST.get('service_technician_id', '').strip()
+            service_tech_id = str(portal_tech.id) if portal_tech else request.POST.get('service_technician_id', '').strip()
 
             try:
                 maint_date = datetime.strptime(maint_date_str, '%Y-%m-%d').date() if maint_date_str else timezone.localdate()
@@ -4687,21 +5771,56 @@ def ticket_detail(request, data_id):
                 except ValueError:
                     duration_val = None
 
-            record = MaintenanceRecord.objects.create(
-                equipment=obj.equipment,
+            sched_record = MaintenanceRecord.objects.filter(
                 ticket=obj,
-                record_type=record_type,
-                maintenance_date=maint_date,
-                assigned_to=assigned_tech,
-                technician=tech_user or request.user,
-                work_description=work_description,
-                parts_replaced=parts_replaced or '',
-                cost=cost_val,
-                duration_hours=duration_val,
-                maintainance_status='completed',
-                review_status='pending',
-                created_by=request.user,
-            )
+                maintenance__isnull=False,
+                maintainance_status__in=['pending', 'in_progress'],
+                deleted=False,
+            ).first()
+
+            if sched_record:
+                sched_record.equipment = obj.equipment
+                sched_record.record_type = record_type
+                sched_record.maintenance_date = maint_date
+                sched_record.assigned_to = assigned_tech
+                sched_record.technician = tech_user or request.user
+                sched_record.work_description = work_description
+                sched_record.parts_replaced = parts_replaced or ''
+                sched_record.cost = cost_val
+                sched_record.duration_hours = duration_val
+                sched_record.maintainance_status = 'completed'
+                sched_record.review_status = 'pending'
+                sched_record.updated_by = request.user
+                sched_record.save()
+                sched_record.components.all().delete()
+                record = sched_record
+            else:
+                record = MaintenanceRecord.objects.create(
+                    equipment=obj.equipment,
+                    ticket=obj,
+                    record_type=record_type,
+                    maintenance_date=maint_date,
+                    assigned_to=assigned_tech,
+                    technician=tech_user or request.user,
+                    work_description=work_description,
+                    parts_replaced=parts_replaced or '',
+                    cost=cost_val,
+                    duration_hours=duration_val,
+                    maintainance_status='completed',
+                    review_status='pending',
+                    created_by=request.user,
+                )
+
+            for item in obj.checklist_items.filter(deleted=False, is_active=True).order_by('order', 'id'):
+                MaintenanceComponent.objects.create(
+                    maintenance_record=record,
+                    name=item.title[:100],
+                    description=item.title,
+                    is_checked=item.is_completed,
+                    remark=item.technician_feedback or '',
+                    proceed=item.is_completed,
+                    created_by=request.user,
+                )
 
             obj.status = 'pending_review'
             obj.updated_by = request.user
@@ -4875,6 +5994,7 @@ def ticket_detail(request, data_id):
     technicians = Technician.objects.filter(deleted=False, is_active=True).order_by('first_name', 'last_name')
     service_records = list(
         MaintenanceRecord.objects.filter(ticket=obj, deleted=False)
+        .exclude(maintainance_status__in=['pending', 'in_progress'])
         .select_related('assigned_to', 'technician', 'reviewed_by')
         .prefetch_related('components')
         .order_by('-created_at', '-id')
@@ -5083,15 +6203,42 @@ def ticket_add(request):
             )
             obj.save()
 
-            # Save checklist items added during ticket creation
-            checklist_titles = [t.strip() for t in request.POST.getlist('checklist_items') if t.strip()]
-            for idx, item_title in enumerate(checklist_titles, start=1):
+            # Save checklist items (title + description) added during ticket creation & auto-sync to EquipmentComponents
+            raw_titles = request.POST.getlist('checklist_items')
+            raw_descs = request.POST.getlist('checklist_descriptions')
+            checklist_titles = []
+            task_idx = 0
+            for i, raw_t in enumerate(raw_titles):
+                item_title = (raw_t or '').strip()
+                if not item_title:
+                    continue
+                item_desc = ((raw_descs[i] if i < len(raw_descs) else '') or '').strip()
+                task_idx += 1
+                checklist_titles.append(item_title)
                 TicketTaskItem.objects.create(
                     ticket=obj,
                     title=item_title[:255],
-                    order=idx,
+                    description=item_desc[:255],
+                    order=task_idx,
                     created_by=request.user,
                 )
+                if obj.equipment_id:
+                    existing_ec = EquipmentComponents.objects.filter(
+                        equipment_id=obj.equipment_id, name__iexact=item_title[:100], deleted=False
+                    ).first()
+                    if not existing_ec:
+                        EquipmentComponents.objects.create(
+                            equipment_id=obj.equipment_id,
+                            name=item_title[:100],
+                            description=item_desc,
+                            created_by=request.user,
+                            is_active=True,
+                            deleted=False,
+                        )
+                    elif item_desc and not existing_ec.description:
+                        existing_ec.description = item_desc
+                        existing_ec.updated_by = request.user
+                        existing_ec.save()
 
             eq_label = (obj.equipment.equipment_name or obj.equipment.equipment_id) if obj.equipment else 'N/A'
             bld_label = obj.building.name if obj.building else 'N/A'
@@ -5161,6 +6308,13 @@ def ticket_add(request):
         else reverse('backend:ticket_list')
     )
 
+    initial_checklist = []
+    if prefilled_equipment:
+        initial_checklist = [
+            {'id': '', 'title': item['name'], 'description': item['description'] or '', 'auto_loaded': True}
+            for item in _get_effective_equipment_checklist(prefilled_equipment)
+        ]
+
     context = {
         'action': 'Add',
         'is_edit': False,
@@ -5173,7 +6327,7 @@ def ticket_add(request):
         'issue_type_choices': Ticket.ISSUE_TYPE_CHOICES,
         'priority_choices': Ticket.PRIORITY_CHOICES,
         'status_choices': Ticket.STATUS_CHOICES,
-        'existing_checklist': [],
+        'existing_checklist': initial_checklist,
     }
     return render(request, 'ticket/add.html', context)
 
@@ -5232,31 +6386,64 @@ def ticket_update(request, data_id):
             obj.updated_by = request.user
             obj.save()
 
-            # Sync checklist items while preserving existing completion state for kept items
+            # Sync checklist items (title + description) while preserving existing completion state for kept items
             submitted_ids = request.POST.getlist('checklist_item_ids')
             submitted_titles = request.POST.getlist('checklist_items')
+            submitted_descs = request.POST.getlist('checklist_descriptions')
             kept_ids = []
-            for idx, raw_title in enumerate(submitted_titles, start=1):
+            order_idx = 0
+            for raw_idx, raw_title in enumerate(submitted_titles):
                 clean_title = (raw_title or '').strip()
                 if not clean_title:
                     continue
-                raw_id = submitted_ids[idx - 1].strip() if idx - 1 < len(submitted_ids) else ''
+                order_idx += 1
+                clean_desc = ((submitted_descs[raw_idx] if raw_idx < len(submitted_descs) else '') or '').strip()[:255]
+                raw_id = submitted_ids[raw_idx].strip() if raw_idx < len(submitted_ids) else ''
                 if raw_id.isdigit():
                     existing_item = TicketTaskItem.objects.filter(pk=int(raw_id), ticket=obj, deleted=False).first()
                     if existing_item:
                         existing_item.title = clean_title[:255]
-                        existing_item.order = idx
+                        existing_item.description = clean_desc
+                        existing_item.order = order_idx
                         existing_item.updated_by = request.user
                         existing_item.save()
                         kept_ids.append(existing_item.id)
-                        continue
-                new_item = TicketTaskItem.objects.create(
-                    ticket=obj,
-                    title=clean_title[:255],
-                    order=idx,
-                    created_by=request.user,
-                )
-                kept_ids.append(new_item.id)
+                    else:
+                        new_item = TicketTaskItem.objects.create(
+                            ticket=obj,
+                            title=clean_title[:255],
+                            description=clean_desc,
+                            order=order_idx,
+                            created_by=request.user,
+                        )
+                        kept_ids.append(new_item.id)
+                else:
+                    new_item = TicketTaskItem.objects.create(
+                        ticket=obj,
+                        title=clean_title[:255],
+                        description=clean_desc,
+                        order=order_idx,
+                        created_by=request.user,
+                    )
+                    kept_ids.append(new_item.id)
+
+                if obj.equipment_id:
+                    existing_ec = EquipmentComponents.objects.filter(
+                        equipment_id=obj.equipment_id, name__iexact=clean_title[:100], deleted=False
+                    ).first()
+                    if not existing_ec:
+                        EquipmentComponents.objects.create(
+                            equipment_id=obj.equipment_id,
+                            name=clean_title[:100],
+                            description=clean_desc,
+                            created_by=request.user,
+                            is_active=True,
+                            deleted=False,
+                        )
+                    elif clean_desc and not existing_ec.description:
+                        existing_ec.description = clean_desc
+                        existing_ec.updated_by = request.user
+                        existing_ec.save()
             TicketTaskItem.objects.filter(ticket=obj, deleted=False).exclude(id__in=kept_ids).update(
                 deleted=True, is_active=False, updated_by=request.user
             )
@@ -5313,11 +6500,168 @@ def maintanaince_create(request):
 
 # ======================================== Maintenance Management ========================================
 
+def _generate_due_maintenance_schedules(target_date, actor=None):
+    """Auto-generate Maintenance sessions, records, checklists, and linked Tickets for due equipment."""
+    created_count = 0
+    due_eq_ids = []
+    actor_user = actor if (actor and getattr(actor, 'is_authenticated', False)) else None
+
+    eq_qs = (
+        Equipment.objects.filter(
+            deleted=False,
+            is_active=True,
+            building__isnull=False,
+            status__in=['active', 'under_maintenance'],
+        )
+        .select_related('building', 'equipment_type')
+        .order_by('next_service_due', 'id')
+    )
+
+    for eq in eq_qs:
+        due_dt = eq.next_service_due
+        if due_dt is None:
+            base_dt = eq.last_maintenance_date or eq.installment_date
+            if base_dt:
+                due_dt = _compute_next_service_due(
+                    base_dt, eq.maintenance_period_days, eq.frequency_unit
+                )
+                if due_dt:
+                    eq.next_service_due = due_dt
+                    eq.save(update_fields=['next_service_due'])
+
+        if due_dt is None or due_dt > target_date:
+            continue
+
+        due_eq_ids.append(eq.id)
+
+        already_open = MaintenanceRecord.objects.filter(
+            equipment=eq,
+            deleted=False,
+            maintenance__isnull=False,
+            maintenance__deleted=False,
+            maintenance__is_active=True,
+            maintainance_status__in=['pending', 'in_progress'],
+        ).exists()
+        if already_open:
+            continue
+
+        with transaction.atomic():
+            maintenance = Maintenance(
+                building=eq.building,
+                created_by=actor_user,
+                is_active=True,
+            )
+            maintenance.save()
+            maintenance.equipment.add(eq)
+
+            eq_label = eq.equipment_name or eq.equipment_id
+            period_val = eq.maintenance_period_days or 90
+            unit_val = eq.frequency_unit or 'Days'
+            work_desc = (
+                f"Scheduled preventive maintenance due on {due_dt.strftime('%d %b %Y')} "
+                f"(Cycle: Every {period_val} {unit_val})."
+            )
+            due_aware = timezone.make_aware(datetime.combine(due_dt, datetime.min.time()))
+
+            sched_ticket = Ticket.objects.create(
+                title=f"Scheduled Maintenance ({maintenance.maintenance_serial})"[:255],
+                equipment=eq,
+                building=eq.building,
+                issue_type='routine',
+                priority='medium',
+                status='open',
+                issue_description=work_desc,
+                due_date=due_aware,
+                user=actor_user,
+                created_by=actor_user,
+            )
+
+            record = MaintenanceRecord.objects.create(
+                equipment=eq,
+                maintenance=maintenance,
+                ticket=sched_ticket,
+                record_type='routine',
+                maintenance_date=due_dt,
+                work_description=work_desc,
+                maintainance_status='pending',
+                review_status='pending',
+                created_by=actor_user,
+            )
+
+            checklist = _get_effective_equipment_checklist(eq)
+            for idx, item in enumerate(checklist, start=1):
+                cname = (item.get('name') or '').strip()
+                if not cname:
+                    continue
+                cdesc = (item.get('description') or '').strip()
+                MaintenanceComponent.objects.create(
+                    maintenance_record=record,
+                    name=cname[:100],
+                    description=cdesc,
+                    is_checked=False,
+                    proceed=True,
+                    created_by=actor_user,
+                )
+                TicketTaskItem.objects.create(
+                    ticket=sched_ticket,
+                    title=cname[:255],
+                    description=cdesc[:255],
+                    order=idx,
+                    created_by=actor_user,
+                )
+
+            TicketActivityLog.objects.create(
+                ticket=sched_ticket,
+                actor=actor_user,
+                action_type='created',
+                description=(
+                    f"Auto-generated from Maintenance Schedule {maintenance.maintenance_serial} "
+                    f"(Due {due_dt.strftime('%d %b %Y')}) with {len(checklist)} checklist item(s)."
+                ),
+                metadata={'maintenance_id': maintenance.id, 'checklist_count': len(checklist)},
+            )
+            created_count += 1
+
+    return created_count, due_eq_ids
+
+
 @login_required
 def maintenance_list(request):
     if not checkUserPermission(request, 'can_view', '/backend/maintenance/'):
         messages.error(request, 'You do not have permission to view this page.')
         return render(request, '403.html', status=403)
+
+    if request.method == 'POST' and request.POST.get('action') == 'generate_due':
+        if not (
+            checkUserPermission(request, 'can_add', '/backend/maintenance/')
+            or checkUserPermission(request, 'can_update', '/backend/maintenance/')
+        ):
+            messages.error(request, 'You do not have permission to generate due maintenance schedules.')
+            return render(request, '403.html', status=403)
+
+        pretend_date_str = (request.POST.get('pretend_date') or '').strip()
+        try:
+            pretend_dt = datetime.strptime(pretend_date_str, '%Y-%m-%d').date() if pretend_date_str else timezone.localdate()
+        except ValueError:
+            pretend_dt = timezone.localdate()
+
+        created_count, due_eq_ids = _generate_due_maintenance_schedules(pretend_dt, request.user)
+        if created_count > 0:
+            messages.success(
+                request,
+                f'Generated {created_count} new due maintenance schedule(s) ({len(due_eq_ids)} total due as of {pretend_dt.strftime("%d %b %Y")}).',
+            )
+        elif due_eq_ids:
+            messages.info(
+                request,
+                f'All {len(due_eq_ids)} due equipment already have active maintenance schedules as of {pretend_dt.strftime("%d %b %Y")}.',
+            )
+        else:
+            messages.info(
+                request,
+                f'No equipment is due for maintenance as of {pretend_dt.strftime("%d %b %Y")}.',
+            )
+        return redirect(f"{reverse('backend:maintenance')}?generate_due=1&pretend_date={pretend_dt.strftime('%Y-%m-%d')}")
 
     search = request.GET.get('search', '').strip()
     status = request.GET.get('status', '').strip()
@@ -5352,13 +6696,7 @@ def maintenance_list(request):
     if request.GET.get('generate_due') == '1' and pretend_date_str:
         try:
             pretend_dt = datetime.strptime(pretend_date_str, '%Y-%m-%d').date()
-            due_qs = qs.filter(is_active=True, equipment__next_service_due__lte=pretend_dt).distinct()
-            due_count = due_qs.count()
-            if due_count:
-                messages.success(request, f'Found {due_count} due maintenance schedule(s) as of {pretend_dt.strftime("%d %b %Y")}.')
-                qs = due_qs
-            else:
-                messages.info(request, f'No maintenance schedules are due as of {pretend_dt.strftime("%d %b %Y")}.')
+            qs = qs.filter(is_active=True, equipment__next_service_due__lte=pretend_dt).distinct()
         except ValueError:
             pass
 
@@ -5418,6 +6756,10 @@ def maintenance_add(request):
             logged_in_tech_id = request.user.technician_profile.id
         except (AttributeError, Technician.DoesNotExist):
             pass
+    if not logged_in_tech_id:
+        qr_tech_id = (request.GET.get('technician') or '').strip()
+        if qr_tech_id.isdigit() and Technician.objects.filter(pk=int(qr_tech_id), deleted=False, is_active=True).exists():
+            logged_in_tech_id = int(qr_tech_id)
 
     if request.method == 'POST':
         building_id = request.POST.get('building')
@@ -5481,12 +6823,14 @@ def maintenance_add(request):
 
             for c_idx in comp_indexes:
                 comp_name = request.POST.get(f'{prefix}{c_idx}][name]')
+                comp_desc = request.POST.get(f'{prefix}{c_idx}][description]', '').strip()
                 is_checked = request.POST.get(f'{prefix}{c_idx}][is_checked]') in ('true', 'on')
                 remark = request.POST.get(f'{prefix}{c_idx}][remark]', '').strip()
                 suggestion = request.POST.get(f'{prefix}{c_idx}][suggestion]', '').strip()
                 proceed = request.POST.get(f'{prefix}{c_idx}][proceed]') == 'true'
                 components_data.append({
                     'name': comp_name,
+                    'description': comp_desc,
                     'is_checked': is_checked,
                     'remark': remark,
                     'suggestion': suggestion,
@@ -5562,9 +6906,42 @@ def maintenance_add(request):
                             tech_user = assigned_tech.user
                         except Technician.DoesNotExist:
                             pass
+
+                    eq_obj = Equipment.objects.select_related('equipment_type').filter(pk=rec['equipment_id']).first()
+                    eq_label = (eq_obj.equipment_name or eq_obj.equipment_id) if eq_obj else f"Equipment #{rec['equipment_id']}"
+                    rec_type_to_issue = {
+                        'routine': 'preventive',
+                        'inspection': 'preventive',
+                        'repair': 'repair',
+                        'emergency': 'breakdown',
+                        'upgrade': 'installation',
+                    }
+                    due_dt = None
+                    if rec.get('maintenance_date'):
+                        try:
+                            parsed_md = datetime.strptime(str(rec['maintenance_date']), '%Y-%m-%d')
+                            due_dt = timezone.make_aware(parsed_md) if timezone.is_naive(parsed_md) else parsed_md
+                        except ValueError:
+                            due_dt = None
+
+                    # Create linked Ticket + TicketTaskItem checklist so assigned Technician receives it in Assigned Tasks
+                    sched_ticket = Ticket.objects.create(
+                        title=f"Scheduled {rec['record_type'].title()} ({maintenance.maintenance_serial})"[:255],
+                        equipment_id=rec['equipment_id'],
+                        building_id=building_id,
+                        issue_type=rec_type_to_issue.get(rec['record_type'], 'preventive'),
+                        priority='high' if rec['record_type'] == 'emergency' else 'medium',
+                        status='assigned' if assigned_tech else 'open',
+                        issue_description=rec['work_description'],
+                        due_date=due_dt,
+                        user=request.user,
+                        created_by=request.user,
+                    )
+
                     record = MaintenanceRecord(
                         equipment_id=rec['equipment_id'],
                         maintenance=maintenance,
+                        ticket=sched_ticket,
                         record_type=rec['record_type'],
                         maintenance_date=rec['maintenance_date'],
                         technician=tech_user,
@@ -5579,24 +6956,89 @@ def maintenance_add(request):
                     record.save()
                     maintenance.equipment.add(rec['equipment_id'])
 
-                    # Save components checklist
+                    # Save components checklist on both MaintenanceRecord AND TicketTaskItem (for Technician)
+                    task_order = 0
                     for comp in rec.get('components', []):
+                        cname = (comp.get('name') or '').strip()
+                        if not cname:
+                            continue
+                        cdesc = (comp.get('description') or '').strip()
                         MaintenanceComponent.objects.create(
                             maintenance_record=record,
-                            name=comp['name'],
+                            name=cname[:100],
+                            description=cdesc,
                             is_checked=comp['is_checked'],
                             remark=comp['remark'],
                             suggestion=comp['suggestion'],
                             proceed=comp.get('proceed', False),
                             created_by=request.user
                         )
+                        task_order += 1
+                        initial_note_parts = [p for p in [comp.get('remark'), comp.get('suggestion')] if p]
+                        TicketTaskItem.objects.create(
+                            ticket=sched_ticket,
+                            title=cname[:255],
+                            description=cdesc[:255],
+                            technician_feedback=' | '.join(initial_note_parts),
+                            order=task_order,
+                            created_by=request.user,
+                        )
                         # Ensure exists in EquipmentComponents
-                        if not EquipmentComponents.objects.filter(equipment_id=rec['equipment_id'], name__iexact=comp['name'], deleted=False).exists():
+                        existing_ec = EquipmentComponents.objects.filter(
+                            equipment_id=rec['equipment_id'], name__iexact=cname[:100], deleted=False
+                        ).first()
+                        if not existing_ec:
                             EquipmentComponents.objects.create(
                                 equipment_id=rec['equipment_id'],
-                                name=comp['name'],
+                                name=cname[:100],
+                                description=cdesc,
                                 created_by=request.user
                             )
+                        elif cdesc and not existing_ec.description:
+                            existing_ec.description = cdesc
+                            existing_ec.updated_by = request.user
+                            existing_ec.save()
+
+                    TicketActivityLog.objects.create(
+                        ticket=sched_ticket,
+                        actor=request.user,
+                        action_type='created',
+                        description=f"Created from Maintenance Schedule {maintenance.maintenance_serial} with {task_order} checklist item(s).",
+                        metadata={'maintenance_id': maintenance.id, 'checklist_count': task_order},
+                    )
+
+                    if assigned_tech:
+                        AssignTechnician.objects.create(
+                            ticket=sched_ticket,
+                            technician=assigned_tech,
+                            assign_by=request.user,
+                        )
+                        AssignActivities.objects.create(
+                            ticket=sched_ticket,
+                            technician=assigned_tech,
+                            status='pending',
+                            completion_status='pending',
+                            created_by=request.user,
+                        )
+                        TicketActivityLog.objects.create(
+                            ticket=sched_ticket,
+                            actor=request.user,
+                            action_type='assigned',
+                            description=f"Assigned scheduled maintenance & checklist to {assigned_tech.display_name}.",
+                            metadata={'technician_id': assigned_tech.id, 'technician_name': assigned_tech.display_name},
+                        )
+                        _create_notification(
+                            category='task_assigned',
+                            level='info',
+                            title=f"{assigned_tech.display_name} assigned Schedule {maintenance.maintenance_serial}",
+                            message=f"{eq_label} · {task_order} checklist item(s)",
+                            link_url=f"{reverse('backend:technician_details', kwargs={'data_id': assigned_tech.id})}?tab=tasks",
+                            actor=request.user,
+                            recipient=assigned_tech.user,
+                            ticket=sched_ticket,
+                            equipment=eq_obj,
+                            technician=assigned_tech,
+                        )
 
                 messages.success(request, 'Maintenance session created successfully.')
                 return redirect('backend:maintenance_detail', data_id=maintenance.id)
@@ -5623,6 +7065,202 @@ def maintenance_add(request):
         'logged_in_tech_id': logged_in_tech_id,
     }
     return render(request, 'maintenance/add.html', context)
+
+
+def _ensure_maintenance_record_and_ticket(maintenance_obj, actor=None, record_id=None):
+    """Ensure a Maintenance session has a MaintenanceRecord and linked Ticket + checklist items."""
+    actor_user = actor if (actor and getattr(actor, 'is_authenticated', False)) else None
+    rec_qs = maintenance_obj.maintenance_records.filter(deleted=False).select_related(
+        'equipment', 'equipment__building', 'ticket', 'assigned_to'
+    )
+    record = None
+    if record_id and str(record_id).isdigit():
+        record = rec_qs.filter(pk=int(record_id)).first()
+    if not record:
+        record = rec_qs.order_by('-maintenance_date', '-created_at', '-id').first()
+
+    if not record:
+        eq = maintenance_obj.equipment.filter(deleted=False).select_related('building').first()
+        if not eq:
+            return None, None
+        due_dt = eq.next_service_due or timezone.localdate()
+        work_desc = f"Scheduled maintenance for {eq.equipment_name or eq.equipment_id}"
+        record = MaintenanceRecord.objects.create(
+            equipment=eq,
+            maintenance=maintenance_obj,
+            record_type='routine',
+            maintenance_date=due_dt,
+            work_description=work_desc,
+            maintainance_status='pending',
+            review_status='pending',
+            created_by=actor_user,
+        )
+        for item in _get_effective_equipment_checklist(eq):
+            cname = (item.get('name') or '').strip()
+            if not cname:
+                continue
+            MaintenanceComponent.objects.create(
+                maintenance_record=record,
+                name=cname[:100],
+                description=(item.get('description') or '').strip(),
+                is_checked=False,
+                proceed=True,
+                created_by=actor_user,
+            )
+
+    if not record.ticket:
+        eq = record.equipment
+        bld = maintenance_obj.building or (eq.building if eq else None)
+        if not eq or not bld:
+            return record, None
+        eq_label = eq.equipment_name or eq.equipment_id
+        maint_dt = record.maintenance_date or timezone.localdate()
+        due_aware = timezone.make_aware(datetime.combine(maint_dt, datetime.min.time()))
+        sched_ticket = Ticket.objects.create(
+            title=f"Scheduled Maintenance ({maintenance_obj.maintenance_serial})"[:255],
+            equipment=eq,
+            building=bld,
+            issue_type=record.record_type if record.record_type in dict(Ticket.ISSUE_TYPE_CHOICES) else 'routine',
+            priority='medium',
+            status='open',
+            issue_description=record.work_description or f"Scheduled maintenance for {eq_label}.",
+            due_date=due_aware,
+            user=actor_user,
+            created_by=actor_user,
+        )
+        record.ticket = sched_ticket
+        record.save(update_fields=['ticket', 'updated_at'])
+
+        rec_comps = list(record.components.filter(deleted=False).order_by('id'))
+        task_count = 0
+        if rec_comps:
+            for idx, comp in enumerate(rec_comps, start=1):
+                cname = (comp.name or '').strip()
+                if not cname:
+                    continue
+                task_count += 1
+                TicketTaskItem.objects.create(
+                    ticket=sched_ticket,
+                    title=cname[:255],
+                    description=(comp.description or '')[:255],
+                    order=idx,
+                    created_by=actor_user,
+                )
+        else:
+            for idx, item in enumerate(_get_effective_equipment_checklist(eq), start=1):
+                cname = (item.get('name') or '').strip()
+                if not cname:
+                    continue
+                cdesc = (item.get('description') or '').strip()
+                task_count += 1
+                MaintenanceComponent.objects.create(
+                    maintenance_record=record,
+                    name=cname[:100],
+                    description=cdesc,
+                    is_checked=False,
+                    proceed=True,
+                    created_by=actor_user,
+                )
+                TicketTaskItem.objects.create(
+                    ticket=sched_ticket,
+                    title=cname[:255],
+                    description=cdesc[:255],
+                    order=idx,
+                    created_by=actor_user,
+                )
+
+        TicketActivityLog.objects.create(
+            ticket=sched_ticket,
+            actor=actor_user,
+            action_type='created',
+            description=f"Linked to Maintenance Schedule {maintenance_obj.maintenance_serial} with {task_count} checklist item(s).",
+            metadata={'maintenance_id': maintenance_obj.id, 'checklist_count': task_count},
+        )
+
+    return record, record.ticket
+
+
+def _assign_technician_to_maintenance_session(maintenance_obj, technician_obj, actor=None, record_id=None):
+    """Assign/sync a technician to a Maintenance session record and its linked Ticket."""
+    if not maintenance_obj or not technician_obj:
+        return None, None
+    actor_user = actor if (actor and getattr(actor, 'is_authenticated', False)) else None
+    with transaction.atomic():
+        record, sched_ticket = _ensure_maintenance_record_and_ticket(
+            maintenance_obj, actor=actor_user, record_id=record_id
+        )
+        if not record:
+            return None, None
+
+        record.assigned_to = technician_obj
+        record.technician = technician_obj.user
+        if actor_user:
+            record.updated_by = actor_user
+        record.save()
+
+        if not sched_ticket:
+            return record, None
+
+        AssignTechnician.objects.get_or_create(
+            ticket=sched_ticket,
+            technician=technician_obj,
+            deleted=False,
+            defaults={'assign_by': actor_user},
+        )
+        existing_act = AssignActivities.objects.filter(
+            ticket=sched_ticket, technician=technician_obj, is_active=True
+        ).first()
+        if existing_act:
+            if existing_act.status == 'rejected':
+                existing_act.status = 'pending'
+                existing_act.completion_status = 'pending'
+                existing_act.accepted_at = None
+                existing_act.started_at = None
+                existing_act.completed_at = None
+                if actor_user:
+                    existing_act.updated_by = actor_user
+                existing_act.save()
+        else:
+            AssignActivities.objects.create(
+                ticket=sched_ticket,
+                technician=technician_obj,
+                status='pending',
+                completion_status='pending',
+                created_by=actor_user,
+            )
+
+        if sched_ticket.status in ('open', 'rejected'):
+            sched_ticket.status = 'assigned'
+            sched_ticket.assigned_at = timezone.now()
+            if actor_user:
+                sched_ticket.updated_by = actor_user
+            sched_ticket.save()
+
+        eq_label = (
+            (record.equipment.equipment_name or record.equipment.equipment_id)
+            if record.equipment else 'Equipment'
+        )
+        task_count = sched_ticket.checklist_items.filter(deleted=False, is_active=True).count()
+        TicketActivityLog.objects.create(
+            ticket=sched_ticket,
+            actor=actor_user,
+            action_type='assigned',
+            description=f"Assigned scheduled maintenance & checklist to {technician_obj.display_name}.",
+            metadata={'technician_id': technician_obj.id, 'technician_name': technician_obj.display_name},
+        )
+        _create_notification(
+            category='task_assigned',
+            level='info',
+            title=f"{technician_obj.display_name} assigned Schedule {maintenance_obj.maintenance_serial}",
+            message=f"{eq_label} · {task_count} checklist item(s)",
+            link_url=f"{reverse('backend:technician_details', kwargs={'data_id': technician_obj.id})}?tab=tasks",
+            actor=actor_user,
+            recipient=technician_obj.user,
+            ticket=sched_ticket,
+            equipment=record.equipment,
+            technician=technician_obj,
+        )
+        return record, sched_ticket
 
 
 @login_required
@@ -5692,6 +7330,32 @@ def maintenance_detail(request, data_id):
                 record.save()
                 messages.success(request, 'Maintenance record deleted successfully.')
             return redirect('backend:maintenance_detail', data_id=obj.id)
+        elif action == 'assign_technician':
+            if not checkUserPermission(request, 'can_update', '/backend/maintenance/'):
+                messages.error(request, 'You do not have permission to assign a technician to this schedule.')
+                return redirect('backend:maintenance_detail', data_id=obj.id)
+            tech_id = (request.POST.get('technician_id') or '').strip()
+            record_id = (request.POST.get('record_id') or '').strip() or None
+            if not tech_id or not tech_id.isdigit():
+                messages.error(request, 'Please select a valid technician.')
+                return redirect('backend:maintenance_detail', data_id=obj.id)
+            tech_obj = Technician.objects.filter(pk=int(tech_id), deleted=False, is_active=True).first()
+            if not tech_obj:
+                messages.error(request, 'Selected technician does not exist.')
+                return redirect('backend:maintenance_detail', data_id=obj.id)
+            assigned_rec, linked_tkt = _assign_technician_to_maintenance_session(
+                obj, tech_obj, actor=request.user, record_id=record_id
+            )
+            if not assigned_rec:
+                messages.error(request, 'No equipment record is attached to this maintenance session.')
+            elif not linked_tkt:
+                messages.warning(request, f'{tech_obj.display_name} assigned to session, but a building is required to create the technician task ticket.')
+            else:
+                messages.success(
+                    request,
+                    f'{tech_obj.display_name} assigned and synced with Ticket #{linked_tkt.id}.',
+                )
+            return redirect('backend:maintenance_detail', data_id=obj.id)
 
     all_records_list = list(records_qs)
     total_records_count = len(all_records_list)
@@ -5732,6 +7396,9 @@ def maintenance_detail(request, data_id):
         except Exception as e:
             pass
 
+    technicians_qs = Technician.objects.filter(deleted=False, is_active=True).order_by('first_name', 'last_name')
+    can_assign_technician = checkUserPermission(request, 'can_update', '/backend/maintenance/')
+
     context = {
         'obj': obj,
         'equipment': equipment,
@@ -5739,6 +7406,10 @@ def maintenance_detail(request, data_id):
         'page_obj': page_obj,
         'per_page': per_page,
         'session_date': session_date,
+        'session_record': first_session_rec,
+        'linked_ticket': first_session_rec.ticket if first_session_rec else None,
+        'technicians': technicians_qs,
+        'can_assign_technician': can_assign_technician,
         'qr_base64': qr_base64,
         'total_records_count': total_records_count,
         'session_records_count': session_records_count,
@@ -5772,8 +7443,14 @@ def maintenance_record_detail(request, record_id):
     except Exception:
         pass
 
-    is_assigned = (technician is not None and record.assigned_to == technician)
-    has_general_permission = checkUserPermission(request, 'can_view', '/backend/maintenance/')
+    is_assigned = bool(
+        (technician is not None and record.assigned_to_id == technician.id)
+        or (record.technician_id and record.technician_id == request.user.id)
+    )
+    has_general_permission = (
+        not get_technician_portal_profile(request.user)
+        and checkUserPermission(request, 'can_view', '/backend/maintenance/')
+    )
 
     if not has_general_permission and not is_assigned:
         messages.error(request, 'You do not have permission to view this maintenance record.')
@@ -5864,12 +7541,14 @@ def maintenance_update(request, data_id):
 
             for c_idx in comp_indexes:
                 comp_name = request.POST.get(f'{prefix}{c_idx}][name]')
+                comp_desc = request.POST.get(f'{prefix}{c_idx}][description]', '').strip()
                 is_checked = request.POST.get(f'{prefix}{c_idx}][is_checked]') in ('true', 'on')
                 remark = request.POST.get(f'{prefix}{c_idx}][remark]', '').strip()
                 suggestion = request.POST.get(f'{prefix}{c_idx}][suggestion]', '').strip()
                 proceed = request.POST.get(f'{prefix}{c_idx}][proceed]') == 'true'
                 components_data.append({
                     'name': comp_name,
+                    'description': comp_desc,
                     'is_checked': is_checked,
                     'remark': remark,
                     'suggestion': suggestion,
@@ -5991,10 +7670,17 @@ def maintenance_update(request, data_id):
 
                     # Save components checklist: delete old components first, then recreate
                     record.components.all().delete()
+                    synced_comps = []
                     for comp in rec.get('components', []):
+                        cname = (comp.get('name') or '').strip()
+                        if not cname:
+                            continue
+                        cdesc = (comp.get('description') or '').strip()
+                        synced_comps.append((cname, cdesc))
                         MaintenanceComponent.objects.create(
                             maintenance_record=record,
-                            name=comp['name'],
+                            name=cname[:100],
+                            description=cdesc,
                             is_checked=comp['is_checked'],
                             remark=comp['remark'],
                             suggestion=comp['suggestion'],
@@ -6002,12 +7688,72 @@ def maintenance_update(request, data_id):
                             created_by=request.user
                         )
                         # Ensure exists in EquipmentComponents
-                        if not EquipmentComponents.objects.filter(equipment_id=rec['equipment_id'], name__iexact=comp['name'], deleted=False).exists():
+                        existing_ec = EquipmentComponents.objects.filter(
+                            equipment_id=rec['equipment_id'], name__iexact=cname[:100], deleted=False
+                        ).first()
+                        if not existing_ec:
                             EquipmentComponents.objects.create(
                                 equipment_id=rec['equipment_id'],
-                                name=comp['name'],
+                                name=cname[:100],
+                                description=cdesc,
                                 created_by=request.user
                             )
+                        elif cdesc and not existing_ec.description:
+                            existing_ec.description = cdesc
+                            existing_ec.updated_by = request.user
+                            existing_ec.save()
+
+                    # Sync linked Ticket & Technician Assignment if scheduled session is still open/active
+                    if record.ticket and record.ticket.status in ('open', 'assigned', 'accepted', 'in_progress'):
+                        sched_tkt = record.ticket
+                        sched_tkt.equipment_id = rec['equipment_id']
+                        sched_tkt.building_id = building_id
+                        sched_tkt.issue_description = rec['work_description']
+                        sched_tkt.updated_by = request.user
+                        if assigned_tech and sched_tkt.status == 'open':
+                            sched_tkt.status = 'assigned'
+                        sched_tkt.save()
+
+                        kept_tkt_item_ids = []
+                        for idx_t, (cname, cdesc) in enumerate(synced_comps, start=1):
+                            existing_ti = TicketTaskItem.objects.filter(
+                                ticket=sched_tkt, title__iexact=cname[:255], deleted=False
+                            ).first()
+                            if existing_ti:
+                                existing_ti.description = cdesc[:255]
+                                existing_ti.order = idx_t
+                                existing_ti.is_active = True
+                                existing_ti.save()
+                                kept_tkt_item_ids.append(existing_ti.id)
+                            else:
+                                new_ti = TicketTaskItem.objects.create(
+                                    ticket=sched_tkt,
+                                    title=cname[:255],
+                                    description=cdesc[:255],
+                                    order=idx_t,
+                                    created_by=request.user,
+                                )
+                                kept_tkt_item_ids.append(new_ti.id)
+                        TicketTaskItem.objects.filter(ticket=sched_tkt, deleted=False).exclude(id__in=kept_tkt_item_ids).update(
+                            deleted=True, is_active=False, updated_by=request.user
+                        )
+
+                        if assigned_tech and not AssignTechnician.objects.filter(ticket=sched_tkt, technician=assigned_tech, deleted=False).exists():
+                            AssignTechnician.objects.create(
+                                ticket=sched_tkt,
+                                technician=assigned_tech,
+                                assign_by=request.user,
+                            )
+                            AssignActivities.objects.get_or_create(
+                                ticket=sched_tkt,
+                                technician=assigned_tech,
+                                is_active=True,
+                                defaults={'status': 'pending', 'completion_status': 'pending', 'created_by': request.user},
+                            )
+                    elif assigned_tech and not record.ticket:
+                        _assign_technician_to_maintenance_session(
+                            obj, assigned_tech, actor=request.user, record_id=record.id
+                        )
 
                     obj.equipment.add(rec['equipment_id'])
 
@@ -6028,6 +7774,7 @@ def maintenance_update(request, data_id):
         for comp in r.components.filter(deleted=False):
             components_data.append({
                 'name': comp.name,
+                'description': comp.description or '',
                 'is_checked': comp.is_checked,
                 'remark': comp.remark or '',
                 'suggestion': comp.suggestion or '',
@@ -6160,24 +7907,24 @@ def maintanaince_scan(request, qr_code=None):
 @login_required
 @require_GET
 def get_equipment_components(request):
-    """AJAX endpoint to get components for a selected equipment"""
+    """AJAX endpoint to get effective checklist (EquipmentType Default Checklist + unit components) for a selected equipment"""
     equipment_id = request.GET.get('equipment_id')
     if not equipment_id:
         return JsonResponse({'components': []})
     try:
-        components_list = EquipmentComponents.objects.filter(
-            equipment_id=equipment_id,
-            deleted=False,
-            is_active=True
-        ).values('id', 'name', 'description').order_by('name')
-        
+        eq = Equipment.objects.filter(pk=equipment_id, deleted=False).select_related('equipment_type').first()
+        if not eq:
+            return JsonResponse({'components': []})
+
+        effective_items = _get_effective_equipment_checklist(eq)
         components = [
             {
-                'id': item['id'],
+                'id': item['component_id'] or '',
                 'name': item['name'],
                 'description': item['description'],
+                'is_type_default': item['is_type_default'],
             }
-            for item in components_list
+            for item in effective_items
         ]
         return JsonResponse({'components': components})
     except Exception as e:
@@ -6243,6 +7990,9 @@ def static_otp_verification(request):
     equipment_id = (request.POST.get('equipment_id') or request.GET.get('equipment') or '').strip()
     ticket_id = (request.POST.get('ticket_id') or request.GET.get('ticket') or '').strip()
     technician_id = (request.POST.get('technician_id') or request.GET.get('technician') or '').strip()
+    portal_tech = get_technician_portal_profile(request.user)
+    if portal_tech:
+        technician_id = str(portal_tech.id)
 
     ticket_obj = None
     technician_obj = None
@@ -6259,12 +8009,23 @@ def static_otp_verification(request):
     if not building_id and equipment_obj and equipment_obj.building_id:
         building_id = str(equipment_obj.building_id)
 
-    if request.method == 'POST' and ticket_obj:
+    if request.method == 'POST':
+        is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest'
         pin = (request.POST.get('pin') or '').strip()
-        expected_pin = getattr(settings, 'STATIC_QR_VERIFICATION_PIN', '1234')
-        if pin != expected_pin:
-            messages.error(request, 'Incorrect 4-digit PIN. Please try again.')
-        else:
+
+        def _err(msg, fallback_url=None):
+            if is_ajax:
+                return JsonResponse({'success': False, 'error': msg}, status=400)
+            messages.error(request, msg)
+            if fallback_url:
+                return redirect(fallback_url)
+            return None
+
+        if not re.fullmatch(r'\d{4}', pin):
+            resp = _err('Please enter a valid 4-digit numeric technician PIN.')
+            if resp:
+                return resp
+        elif ticket_obj:
             accepted_qs = AssignActivities.objects.filter(
                 ticket=ticket_obj, is_active=True, status='accepted'
             ).select_related('technician')
@@ -6274,21 +8035,109 @@ def static_otp_verification(request):
                 accepted_act = accepted_qs.first()
 
             if not accepted_act:
-                messages.error(request, 'Technician must accept this task first before starting work.')
-                if technician_obj:
-                    return redirect(f"{reverse('backend:technician_details', kwargs={'data_id': technician_obj.id})}?tab=tasks")
-                return redirect('backend:ticket_detail', data_id=ticket_obj.id)
+                fallback = (
+                    f"{reverse('backend:technician_details', kwargs={'data_id': technician_obj.id})}?tab=tasks"
+                    if technician_obj
+                    else reverse('backend:ticket_detail', kwargs={'data_id': ticket_obj.id})
+                )
+                return _err('Technician must accept this task first before starting work.', fallback_url=fallback)
 
-            if ticket_obj.status != 'in_progress' or not accepted_act.started_at:
-                actor_user = request.user if request.user.is_authenticated else None
-                _start_ticket_work(ticket_obj, accepted_act, actor=actor_user, verified_via_qr=True)
-            target_tech_id = technician_obj.id if technician_obj else accepted_act.technician_id
-            request.session[f'ticket_pin_verified_{ticket_obj.id}_{target_tech_id}'] = True
-            messages.success(
-                request,
-                f'PIN verified! You can now complete the checklist and submit Ticket #{ticket_obj.id}.'
-            )
-            return redirect('backend:technician_task_detail', tech_id=target_tech_id, ticket_id=ticket_obj.id)
+            target_tech = technician_obj or accepted_act.technician
+            expected_pin = (target_tech.maintenance_pin or '').strip() if target_tech else ''
+            if not expected_pin:
+                resp = _err('No maintenance PIN is set for this technician. Please set a 4-digit PIN on their profile.')
+                if resp:
+                    return resp
+            elif pin != expected_pin:
+                resp = _err('Incorrect 4-digit technician PIN. Please try again.')
+                if resp:
+                    return resp
+            else:
+                if ticket_obj.status != 'in_progress' or not accepted_act.started_at:
+                    actor_user = request.user if request.user.is_authenticated else None
+                    _start_ticket_work(ticket_obj, accepted_act, actor=actor_user, verified_via_qr=True)
+                request.session[f'ticket_pin_verified_{ticket_obj.id}_{target_tech.id}'] = True
+                success_msg = f'PIN verified for {target_tech.display_name}! You can now complete the checklist and submit Ticket #{ticket_obj.id}.'
+                target_url = reverse('backend:technician_task_detail', kwargs={'tech_id': target_tech.id, 'ticket_id': ticket_obj.id})
+                messages.success(request, success_msg)
+                if is_ajax:
+                    return JsonResponse({
+                        'success': True,
+                        'redirect_url': target_url,
+                        'technician_name': target_tech.display_name,
+                    })
+                return redirect(target_url)
+        else:
+            matched_tech = None
+            if technician_obj:
+                expected_pin = (technician_obj.maintenance_pin or '').strip()
+                if not expected_pin:
+                    resp = _err('No maintenance PIN is set for this technician. Please set a 4-digit PIN on their profile.')
+                    if resp:
+                        return resp
+                elif pin != expected_pin:
+                    resp = _err('Incorrect 4-digit technician PIN. Please try again.')
+                    if resp:
+                        return resp
+                else:
+                    matched_tech = technician_obj
+            else:
+                matched_tech = Technician.objects.filter(
+                    maintenance_pin=pin,
+                    deleted=False,
+                    is_active=True,
+                ).first()
+                if not matched_tech:
+                    resp = _err('Incorrect 4-digit technician PIN. Please enter a valid technician PIN.')
+                    if resp:
+                        return resp
+
+            if matched_tech:
+                # If a portal technician scans directly on an equipment QR without ?ticket=, resume their accepted task if any
+                if portal_tech and equipment_obj:
+                    direct_act = (
+                        AssignActivities.objects.filter(
+                            technician=matched_tech,
+                            is_active=True,
+                            status='accepted',
+                            ticket__equipment=equipment_obj,
+                            ticket__deleted=False,
+                            ticket__status__in=['assigned', 'accepted', 'in_progress'],
+                        )
+                        .select_related('ticket')
+                        .order_by('-id')
+                        .first()
+                    )
+                    if direct_act:
+                        tkt = direct_act.ticket
+                        if tkt.status != 'in_progress' or not direct_act.started_at:
+                            _start_ticket_work(tkt, direct_act, actor=request.user, verified_via_qr=True)
+                        request.session[f'ticket_pin_verified_{tkt.id}_{matched_tech.id}'] = True
+                        target_url = reverse('backend:technician_task_detail', kwargs={'tech_id': matched_tech.id, 'ticket_id': tkt.id})
+                        messages.success(request, f'PIN verified for {matched_tech.display_name}! Opened Ticket #{tkt.id}.')
+                        if is_ajax:
+                            return JsonResponse({'success': True, 'redirect_url': target_url, 'technician_name': matched_tech.display_name})
+                        return redirect(target_url)
+
+                if portal_tech and not checkUserPermission(request, 'can_add', '/backend/maintenance/'):
+                    target_url = f"{reverse('backend:technician_details', kwargs={'data_id': matched_tech.id})}?tab=tasks"
+                else:
+                    qs_parts = []
+                    if building_id:
+                        qs_parts.append(f"building={building_id}")
+                    if equipment_id:
+                        qs_parts.append(f"equipment={equipment_id}")
+                    qs_parts.append(f"technician={matched_tech.id}")
+                    target_url = f"{reverse('backend:maintenance_add')}?{'&'.join(qs_parts)}"
+
+                messages.success(request, f'PIN verified for {matched_tech.display_name}.')
+                if is_ajax:
+                    return JsonResponse({
+                        'success': True,
+                        'redirect_url': target_url,
+                        'technician_name': matched_tech.display_name,
+                    })
+                return redirect(target_url)
 
     context = {
         'building_id': building_id,
@@ -6643,6 +8492,15 @@ def _sync_equipment_due_notifications(max_items=8):
 
 
 def _user_notifications_qs(user):
+    portal_tech = get_technician_portal_profile(user)
+    if portal_tech:
+        return Notification.objects.filter(deleted=False).filter(
+            Q(recipient=user)
+            | Q(
+                technician=portal_tech,
+                category__in=['task_assigned', 'revision_requested', 'review_approved'],
+            )
+        )
     return Notification.objects.filter(deleted=False).filter(
         Q(recipient__isnull=True) | Q(recipient=user)
     )
@@ -6650,7 +8508,7 @@ def _user_notifications_qs(user):
 
 @login_required
 def notification_list(request):
-    if request.GET.get('sync') == '1':
+    if request.GET.get('sync') == '1' and not get_technician_portal_profile(request.user):
         added = _sync_equipment_due_notifications()
         if added:
             messages.success(request, f'Added {added} new equipment maintenance alert{"s" if added != 1 else ""}.')

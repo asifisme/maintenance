@@ -2,7 +2,7 @@ from django.contrib import admin
 from .models import (
     WebImages, PasswordResetCode, LoginLog, BackendMenu, UserMenuPermission, SiteSettings,
     Division, SubDivision, Section, Building, Technician, EquipmentType, EquipmentTypeData,
-    Equipment, Maintenance, MaintenanceRecord, MaintenanceAttachment, Ticket, TicketComment,
+    EquipmentTypeChecklist, Equipment, Maintenance, MaintenanceRecord, MaintenanceAttachment, Ticket, TicketComment,
     TicketActivityLog, ScheduledMaintenance, CriticalAlert, EquipmentComponentPreset,
 )
 
@@ -118,5 +118,13 @@ class EquipmentComponentPresetAdmin(admin.ModelAdmin):
     list_display = ("name", "equipment_type", "is_active", "created_at")
     list_filter = ("is_active", "equipment_type")
     search_fields = ("name", "description")
+
+
+@admin.register(EquipmentTypeChecklist)
+class EquipmentTypeChecklistAdmin(admin.ModelAdmin):
+    list_display = ("title", "equipment_type", "order", "is_active", "created_at")
+    list_filter = ("is_active", "equipment_type")
+    search_fields = ("title", "equipment_type__name")
+
 
 

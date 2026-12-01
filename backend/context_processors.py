@@ -2,6 +2,7 @@ from django.db.models import Q
 from backend.models import (
     BackendMenu, UserMenuPermission, SiteSettings, Notification
 )
+from backend.common_func import get_technician_portal_profile
 
 
 def menu_items(request):
@@ -119,14 +120,24 @@ def menu_items(request):
                 breadcrumb_menu.append(breadcrumb)
         breadcrumb_menu.reverse()
 
+    portal_technician = get_technician_portal_profile(request.user)
+    is_technician_portal = bool(portal_technician)
+
     header_notifications = []
     unread_notifications_count = 0
     if request.user.is_authenticated:
-        notif_qs = Notification.objects.filter(
-            deleted=False
-        ).filter(
-            Q(recipient__isnull=True) | Q(recipient=request.user)
-        )
+        if is_technician_portal:
+            notif_qs = Notification.objects.filter(deleted=False).filter(
+                Q(recipient=request.user)
+                | Q(
+                    technician=portal_technician,
+                    category__in=['task_assigned', 'revision_requested', 'review_approved'],
+                )
+            )
+        else:
+            notif_qs = Notification.objects.filter(deleted=False).filter(
+                Q(recipient__isnull=True) | Q(recipient=request.user)
+            )
         unread_notifications_count = notif_qs.filter(is_read=False).count()
         header_notifications = list(
             notif_qs.select_related('actor', 'ticket', 'equipment', 'technician')[:12]
@@ -141,6 +152,8 @@ def menu_items(request):
         'search_menu_list': search_menu_list,
         'header_notifications': header_notifications,
         'unread_notifications_count': unread_notifications_count,
+        'portal_technician': portal_technician,
+        'is_technician_portal': is_technician_portal,
     }
 
 

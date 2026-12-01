@@ -300,13 +300,43 @@ class Technician(models.Model):
     phone_number = models.CharField(max_length=20, blank=True)
     about = models.TextField(blank=True)
     skills = models.ManyToManyField(Skill, related_name="technicians", blank=True)
+    maintenance_pin = models.CharField(
+        max_length=4,
+        blank=True,
+        default='',
+        help_text="Unique 4-digit PIN for equipment maintenance entry",
+    )
 
     created_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='technician_created_by', blank=True, null=True)
     updated_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='technician_updated_by', blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     is_active = models.BooleanField(default=True)
-    deleted = models.BooleanField(default=False) 
+    deleted = models.BooleanField(default=False)
+
+    @classmethod
+    def generate_unique_pin(cls):
+        """Generate a unique random 4-digit PIN (1000-9999) among active/non-deleted technicians."""
+        used = set(
+            p.strip()
+            for p in cls.objects.filter(deleted=False).values_list('maintenance_pin', flat=True)
+            if p and p.strip()
+        )
+        rng = random.SystemRandom()
+        for _ in range(500):
+            candidate = f"{rng.randint(1000, 9999)}"
+            if candidate not in used:
+                return candidate
+        for n in range(1000, 10000):
+            candidate = f"{n}"
+            if candidate not in used:
+                return candidate
+        return f"{rng.randint(1000, 9999)}"
+
+    def save(self, *args, **kwargs):
+        if not self.deleted and not (self.maintenance_pin or '').strip():
+            self.maintenance_pin = self.generate_unique_pin()
+        super().save(*args, **kwargs) 
  
     def __str__(self):
         return self.display_name
@@ -401,6 +431,26 @@ class EquipmentTypeData(models.Model):
  
     def __str__(self):
         return f"{self.equipment_type.name} - {self.field_name}"
+
+
+class EquipmentTypeChecklist(models.Model):
+    equipment_type = models.ForeignKey(EquipmentType, on_delete=models.CASCADE, related_name="checklist_items")
+    title = models.CharField(max_length=150)
+    description = models.CharField(max_length=255, blank=True, default="")
+    order = models.PositiveSmallIntegerField(default=0)
+
+    created_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='equipment_type_checklist_created_by', blank=True, null=True)
+    updated_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='equipment_type_checklist_updated_by', blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    is_active = models.BooleanField(default=True)
+    deleted = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['order', 'id']
+
+    def __str__(self):
+        return f"{self.equipment_type.name} - {self.title}"
 
 
 class EquipmentComponentPreset(models.Model):
@@ -691,6 +741,7 @@ class Ticket(models.Model):
 class TicketTaskItem(models.Model):
     ticket = models.ForeignKey(Ticket, on_delete=models.CASCADE, related_name="checklist_items")
     title = models.CharField(max_length=255)
+    description = models.CharField(max_length=255, blank=True, default="")
     is_completed = models.BooleanField(default=False)
     technician_feedback = models.TextField(blank=True)
     order = models.PositiveIntegerField(default=0)

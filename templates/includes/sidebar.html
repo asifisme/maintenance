@@ -406,7 +406,7 @@
 
     <!-- Brand Header -->
     <div class="sidebar-header-row flex items-center justify-between px-4 pt-5 pb-4 shrink-0">
-        <a href="{% url 'backend:dash_board' %}"
+        <a href="{% if is_technician_portal %}{% url 'backend:technician_details' portal_technician.id %}?tab=tasks{% else %}{% url 'backend:dash_board' %}{% endif %}"
            class="flex items-center gap-3 min-w-0 group"
            title="{{ site_setting.site_title|default:'Building Management System' }}">
             <div class="sidebar-brand-icon flex items-center justify-center shrink-0 overflow-hidden">
@@ -447,6 +447,7 @@
         </button>
     </div>
 
+    {% if not is_technician_portal %}
     <!-- Search Bar -->
     <div class="sidebar-search-wrap px-4 mb-5 shrink-0 relative">
         <!-- Expanded Search Input (becomes minimized icon button when sidebar collapsed) -->
@@ -489,10 +490,60 @@
              class="hidden absolute left-4 right-4 top-[46px] z-50 bg-white rounded-[8px] border border-[#E0DFDD] shadow-lg overflow-hidden max-h-72 overflow-y-auto">
         </div>
     </div>
+    {% endif %}
 
     <!-- Main Scrollable Navigation -->
     <nav id="sidebarNav" class="sidebar-nav-section sidebar-scroll flex-1 overflow-y-auto px-4 pb-4 space-y-1.5">
 
+        {% if is_technician_portal %}
+        <!-- Technician-Only Portal Navigation -->
+        <div class="sidebar-item-wrap" data-menu-label="my profile tasks">
+            <a href="{% url 'backend:technician_details' portal_technician.id %}?tab=tasks"
+               data-tooltip="My Profile & Tasks"
+               class="sidebar-nav-item flex items-center {% if '/technician/details/' in request.path and request.GET.tab != 'history' or '/task/' in request.path or '/equipment/qr/' in request.path or '/maintenance/otp/' in request.path or '/ticket/detail/' in request.path %}is-active{% endif %}">
+                <span class="flex items-center gap-2.5 min-w-0">
+                    <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                        <circle cx="12" cy="7" r="4" />
+                    </svg>
+                    <span class="sidebar-label truncate">My Profile &amp; Tasks</span>
+                </span>
+            </a>
+        </div>
+
+        <div class="sidebar-item-wrap" data-menu-label="service history">
+            <a href="{% url 'backend:technician_details' portal_technician.id %}?tab=history"
+               data-tooltip="Service History"
+               class="sidebar-nav-item flex items-center {% if request.GET.tab == 'history' or '/maintenance/history/' in request.path %}is-active{% endif %}">
+                <span class="flex items-center gap-2.5 min-w-0">
+                    <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 8v4l3 3" />
+                        <circle cx="12" cy="12" r="9" />
+                    </svg>
+                    <span class="sidebar-label truncate">Service History</span>
+                </span>
+            </a>
+        </div>
+
+        <div class="sidebar-item-wrap" data-menu-label="notifications">
+            <a href="{% url 'backend:notification_list' %}"
+               data-tooltip="Notifications"
+               class="sidebar-nav-item flex items-center justify-between {% if '/notifications/' in request.path %}is-active{% endif %}">
+                <span class="flex items-center gap-2.5 min-w-0">
+                    <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                    </svg>
+                    <span class="sidebar-label truncate">Notifications</span>
+                </span>
+                {% if unread_notifications_count > 0 %}
+                    <span class="sidebar-label inline-flex items-center justify-center min-w-[20px] h-[20px] px-1.5 rounded-full bg-[#0B7A44] text-white text-[11px] font-semibold">
+                        {{ unread_notifications_count }}
+                    </span>
+                {% endif %}
+            </a>
+        </div>
+        {% else %}
         <!-- Overview (Dashboard) -->
         <div class="sidebar-item-wrap" data-menu-label="overview dashboard">
             <a href="{% url 'backend:dash_board' %}"
@@ -603,6 +654,7 @@
                 </div>
             {% endwith %}
         {% endfor %}
+        {% endif %}
     </nav>
 
     <!-- Bottom Utility Links (Help & Support -> User Management right below it) -->
@@ -682,6 +734,8 @@
                         System Administrator
                     {% elif request.user.is_staff %}
                         Administrator
+                    {% elif is_technician_portal %}
+                        Technician
                     {% else %}
                         Team Member
                     {% endif %}
@@ -717,17 +771,25 @@
                 {% endif %}
             </div>
             <div class="py-1">
-                <a href="{% url 'backend:dash_board' %}"
-                   class="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#4A4947] hover:bg-[#F5F5F4] transition-colors">
-                    <i class="fa-solid fa-house text-[12px] w-4 text-center text-[#716F6C]"></i>
-                    <span>Overview</span>
-                </a>
-                {% if user_management_menu %}
-                    <a href="{{ user_management_menu.menu.menu_url }}"
+                {% if is_technician_portal %}
+                    <a href="{% url 'backend:technician_details' portal_technician.id %}?tab=tasks"
                        class="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#4A4947] hover:bg-[#F5F5F4] transition-colors">
-                        <i class="fa-solid fa-users text-[12px] w-4 text-center text-[#716F6C]"></i>
-                        <span>{{ user_management_menu.menu.menu_name }}</span>
+                        <i class="fa-solid fa-user-gear text-[12px] w-4 text-center text-[#716F6C]"></i>
+                        <span>My Profile &amp; Tasks</span>
                     </a>
+                {% else %}
+                    <a href="{% url 'backend:dash_board' %}"
+                       class="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#4A4947] hover:bg-[#F5F5F4] transition-colors">
+                        <i class="fa-solid fa-house text-[12px] w-4 text-center text-[#716F6C]"></i>
+                        <span>Overview</span>
+                    </a>
+                    {% if user_management_menu %}
+                        <a href="{{ user_management_menu.menu.menu_url }}"
+                           class="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#4A4947] hover:bg-[#F5F5F4] transition-colors">
+                            <i class="fa-solid fa-users text-[12px] w-4 text-center text-[#716F6C]"></i>
+                            <span>{{ user_management_menu.menu.menu_name }}</span>
+                        </a>
+                    {% endif %}
                 {% endif %}
                 <a href="{% url 'backend:backend_logout' %}"
                    class="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-red-600 hover:bg-red-50 transition-colors">

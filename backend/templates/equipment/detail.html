@@ -168,6 +168,27 @@
         vertical-align: middle;
     }
     .eq-table tbody td:last-child { text-align: right; }
+
+    .eq-checklist-scroll {
+        max-height: 240px;
+        overflow-y: auto;
+        padding-right: 4px;
+        scrollbar-width: thin;
+        scrollbar-color: #D6D5D2 transparent;
+    }
+    .eq-checklist-scroll::-webkit-scrollbar {
+        width: 5px;
+    }
+    .eq-checklist-scroll::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .eq-checklist-scroll::-webkit-scrollbar-thumb {
+        background-color: #D6D5D2;
+        border-radius: 9999px;
+    }
+    .eq-checklist-scroll::-webkit-scrollbar-thumb:hover {
+        background-color: #B4B3B1;
+    }
 </style>
 {% endblock %}
 
@@ -190,67 +211,37 @@
 
 {% block page_header %}
 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-5">
-    <div class="flex items-start gap-3">
+    <div class="flex items-center gap-3">
         <a href="{% url 'backend:equipment_list' %}"
            title="Back to Equipment List"
-           class="mt-0.5 w-9 h-9 rounded-[8px] bg-white border border-[#EAEAE9] flex items-center justify-center text-[#5C5B59] hover:text-[#2B2823] hover:bg-[#F7F7F6] shrink-0 transition-colors">
+           class="w-9 h-9 rounded-[8px] bg-white border border-[#EAEAE9] flex items-center justify-center text-[#5C5B59] hover:text-[#2B2823] hover:bg-[#F7F7F6] shrink-0 transition-colors">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M15 18l-6-6 6-6" />
             </svg>
         </a>
-        <div>
-            <div class="flex flex-wrap items-center gap-2.5">
-                <h1 id="page_title" class="eq-mono text-[23px] lg:text-[26px] font-medium text-[#2B2823] leading-tight">
-                    {{ obj.equipment_name|default:obj.equipment_id }}
-                </h1>
-                <span class="eq-mono inline-flex items-center px-2.5 py-0.5 rounded-[6px] text-[12px] font-medium bg-[#EAEAE8] text-[#4A4947]">
-                    {{ obj.equipment_id }}
-                </span>
-                {% if obj.status == 'active' %}
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-[#E7F6EC] text-[#0B7A44] border border-[#CEEAD6]">
-                        <span class="w-1.5 h-1.5 rounded-full bg-[#0B7A44]"></span>Active
-                    </span>
-                {% elif obj.status == 'under_maintenance' %}
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]">
-                        <span class="w-1.5 h-1.5 rounded-full bg-[#D97706]"></span>Under Maintenance
-                    </span>
-                {% elif obj.status == 'in_repair' %}
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-[#FEF3E6] text-[#C86E12] border border-[#FDD8B5]">
-                        <span class="w-1.5 h-1.5 rounded-full bg-[#EA580C]"></span>In Repair
-                    </span>
-                {% elif obj.status == 'decommissioned' %}
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-[#FCE8E6] text-[#C5221F] border border-[#FAD2CF]">
-                        Decommissioned
-                    </span>
-                {% else %}
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-[#EFEFEF] text-[#5C5B59]">
-                        {{ obj.get_status_display }}
-                    </span>
-                {% endif %}
-            </div>
-            <p class="text-[13px] text-[#716F6C] mt-1">
-                {{ obj.equipment_type.name|default:"Equipment" }}
-                {% if obj.brand %} &bull; {{ obj.brand }}{% endif %}
-                {% if obj.model_number %} &bull; Model {{ obj.model_number }}{% endif %}
-            </p>
-        </div>
+        <h1 id="page_title" class="eq-mono text-[23px] lg:text-[26px] font-medium text-[#2B2823] leading-tight">
+            {{ obj.equipment_name|default:obj.equipment_id }}
+        </h1>
     </div>
 
     <div class="flex flex-wrap items-center gap-2 shrink-0">
-        <a href="{% url 'backend:equipment_qr' obj.id %}?view=1"
-           class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-[8px] bg-white border border-[#EAEAE9] text-[13px] font-semibold text-[#2B2823] hover:bg-[#F7F7F6] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors">
-            <svg class="w-4 h-4 text-[#5C5B59]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-                <rect x="3" y="3" width="7" height="7"></rect>
-                <rect x="14" y="3" width="7" height="7"></rect>
-                <rect x="14" y="14" width="7" height="7"></rect>
-                <rect x="3" y="14" width="7" height="7"></rect>
-            </svg>
-            <span>QR Hub</span>
-        </a>
         <a href="{% url 'backend:equipment_update' obj.id %}"
            class="inline-flex items-center justify-center px-3.5 py-2 rounded-[8px] bg-white border border-[#EAEAE9] text-[13px] font-semibold text-[#2B2823] hover:bg-[#F7F7F6] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors">
             Edit Equipment
         </a>
+        {% if can_assign_technician and obj.building %}
+            <button type="button"
+                    onclick="openAssignEqTechModal()"
+                    class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-[8px] bg-white border border-[#CEEAD6] text-[#0B7A44] hover:bg-[#E7F6EC] text-[13px] font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors cursor-pointer">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="8.5" cy="7" r="4"></circle>
+                    <line x1="20" y1="8" x2="20" y2="14"></line>
+                    <line x1="23" y1="11" x2="17" y2="11"></line>
+                </svg>
+                <span>Assign Technician</span>
+            </button>
+        {% endif %}
         <a href="{% url 'backend:ticket_add' %}?equipment={{ obj.id }}{% if obj.building_id %}&building={{ obj.building_id }}{% endif %}"
            class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-[8px] bg-[#0B7A44] hover:bg-[#08683A] text-white text-[13px] font-semibold shadow-[0_1px_2px_rgba(11,122,68,0.2)] transition-colors">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -267,15 +258,48 @@
 <div class="space-y-[10px]">
 
     <!-- TOP ROW: Equipment Details (Left) + Current Installation & Maintenance Overview (Right) -->
-    <div class="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-[10px] items-stretch">
+    <div id="eqOverviewGrid" class="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-[10px] items-start">
 
         <!-- LEFT CARD: Equipment Information & Specifications -->
-        <div class="figma-card-outer h-full">
-            <div class="px-2.5 flex items-center justify-between">
-                <h2 class="text-[16px] font-semibold text-[#2B2823] tracking-tight">Equipment Specifications</h2>
+        <div id="eqSpecsCard" class="figma-card-outer">
+            <div class="px-2.5 flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-[16px] font-semibold text-[#2B2823] tracking-tight">Equipment Specifications</h2>
+                        <span class="eq-mono inline-flex items-center px-2.5 py-0.5 rounded-[6px] text-[12px] font-medium bg-[#EAEAE8] text-[#4A4947]">
+                            {{ obj.equipment_id }}
+                        </span>
+                        {% if obj.status == 'active' %}
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#E7F6EC] text-[#0B7A44] border border-[#CEEAD6]">
+                                <span class="w-1.5 h-1.5 rounded-full bg-[#0B7A44]"></span>Active
+                            </span>
+                        {% elif obj.status == 'under_maintenance' %}
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]">
+                                <span class="w-1.5 h-1.5 rounded-full bg-[#D97706]"></span>Under Maintenance
+                            </span>
+                        {% elif obj.status == 'in_repair' %}
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#FEF3E6] text-[#C86E12] border border-[#FDD8B5]">
+                                <span class="w-1.5 h-1.5 rounded-full bg-[#EA580C]"></span>In Repair
+                            </span>
+                        {% elif obj.status == 'decommissioned' %}
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#FCE8E6] text-[#C5221F] border border-[#FAD2CF]">
+                                Decommissioned
+                            </span>
+                        {% else %}
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#EFEFEF] text-[#5C5B59]">
+                                {{ obj.get_status_display }}
+                            </span>
+                        {% endif %}
+                    </div>
+                    <p class="text-[12.5px] text-[#716F6C] mt-0.5">
+                        {{ obj.equipment_type.name|default:"Equipment" }}
+                        {% if obj.brand %} &bull; {{ obj.brand }}{% endif %}
+                        {% if obj.model_number %} &bull; Model {{ obj.model_number }}{% endif %}
+                    </p>
+                </div>
                 <a href="{% url 'backend:equipment_update' obj.id %}"
                    title="Edit Equipment"
-                   class="w-7 h-7 rounded-[6px] flex items-center justify-center text-[#5C5B59] hover:text-[#0B7A44] hover:bg-white transition-colors">
+                   class="w-7 h-7 rounded-[6px] flex items-center justify-center text-[#5C5B59] hover:text-[#0B7A44] hover:bg-white shrink-0 transition-colors">
                     <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
                         <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
@@ -422,6 +446,30 @@
                     </div>
                 {% endif %}
 
+                <!-- Equipment Type Default & Unit Checklist -->
+                {% if effective_checklist %}
+                    <div class="pt-3 border-t border-[#F2F2F2]">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="text-[12px] font-semibold text-[#9D9C9A] uppercase tracking-wider">Components Checklist</span>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#E7F6EC] text-[#0B7A44] border border-[#CEEAD6]">
+                                {{ effective_checklist|length }}
+                            </span>
+                        </div>
+                        <div id="eqChecklistScroll" class="eq-checklist-scroll space-y-1.5">
+                            {% for item in effective_checklist %}
+                                <div class="flex items-center gap-2.5 px-3 py-1.5 rounded-[8px] bg-[#F7F7F6] border border-[#EAEAE8] text-[12.5px]">
+                                    <span class="w-5 h-5 rounded-full bg-[#E7F6EC] text-[#0B7A44] text-[11px] font-semibold inline-flex items-center justify-center shrink-0">{{ forloop.counter }}</span>
+                                    <span class="font-semibold text-[#2B2823] shrink-0">{{ item.name }}</span>
+                                    {% if item.description %}
+                                        <span class="text-[#9D9C9A]">&bull;</span>
+                                        <span class="text-[#5C5B59] truncate" title="{{ item.description }}">{{ item.description }}</span>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+
                 {% if obj.notes %}
                     <div class="pt-3 border-t border-[#F2F2F2]">
                         <div class="text-[12px] font-semibold text-[#9D9C9A] uppercase tracking-wider mb-1">General Notes</div>
@@ -432,7 +480,7 @@
         </div>
 
         <!-- RIGHT COLUMN: Current Installation Location + Maintenance & Service Summary -->
-        <div class="flex flex-col gap-[10px]">
+        <div id="eqRightCol" class="flex flex-col gap-[10px]">
 
             <!-- CARD 1: CURRENT INSTALLATION LOCATION -->
             <div class="figma-card-outer">
@@ -579,6 +627,95 @@
                             <a href="{% url 'backend:equipment_update' obj.id %}" class="text-[12px] font-semibold text-[#0B7A44] hover:underline">Set Schedule ›</a>
                         </div>
                     {% endif %}
+
+                    <!-- Assigned Technician Strip -->
+                    <div class="rounded-[8px] border border-[#EAEAE8] bg-[#FAFAFA] px-3.5 py-2.5 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[11.5px] font-semibold uppercase tracking-wider text-[#8E8C89]">Assigned Technician</span>
+                                {% if active_assignments|length > 1 %}
+                                    <span class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#EAEAE8] text-[#4A4947] text-[11px] font-semibold">
+                                        {{ active_assignments|length }}
+                                    </span>
+                                {% endif %}
+                            </div>
+                            {% if can_assign_technician and obj.building %}
+                                <button type="button"
+                                        onclick="openAssignEqTechModal()"
+                                        class="text-[12px] font-semibold text-[#0B7A44] hover:underline cursor-pointer">
+                                    + Assign
+                                </button>
+                            {% endif %}
+                        </div>
+
+                        {% if active_assignments %}
+                            <div class="divide-y divide-[#EFEFED]">
+                                {% for a in active_assignments|slice:":4" %}
+                                    <div class="py-1.5 first:pt-0 last:pb-0 flex items-center justify-between gap-2.5">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <div class="w-7 h-7 rounded-full bg-[#2B2823] text-white text-[11.5px] font-semibold flex items-center justify-center shrink-0 uppercase">
+                                                {{ a.technician.first_initial }}
+                                            </div>
+                                            <div class="min-w-0">
+                                                <a href="{% url 'backend:technician_details' a.technician.id %}?tab=tasks"
+                                                   class="text-[13px] font-semibold text-[#2B2823] hover:text-[#0B7A44] truncate block leading-tight">
+                                                    {{ a.technician.display_name }}
+                                                </a>
+                                                <div class="text-[11.5px] text-[#716F6C] flex items-center gap-1.5 mt-0.5 truncate">
+                                                    <a href="{{ a.ref_url }}" class="eq-mono text-[#0B7A44] hover:underline font-medium">
+                                                        {{ a.ref_label }}
+                                                    </a>
+                                                    <span>&bull;</span>
+                                                    <span>{{ a.assigned_at|date:"d M Y" }}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            {% if a.status == 'pending_review' %}
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#EEF2FF] text-[#4338CA] shrink-0">Pending Review</span>
+                                            {% elif a.status == 'in_progress' %}
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#FEF3E6] text-[#C86E12] shrink-0">In Progress</span>
+                                            {% elif a.status == 'accepted' %}
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#E0F2FE] text-[#0369A1] shrink-0">Accepted</span>
+                                            {% else %}
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F3E8FD] text-[#7C3AED] shrink-0">Assigned</span>
+                                            {% endif %}
+                                            {% if can_assign_technician %}
+                                                <form method="POST"
+                                                      action="{% url 'backend:equipment_detail' obj.id %}"
+                                                      class="inline-flex"
+                                                      onsubmit="return confirm('Remove {{ a.technician.display_name|escapejs }} from {{ a.ref_label|escapejs }}?');">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="action" value="remove_technician">
+                                                    <input type="hidden" name="source" value="{{ a.source }}">
+                                                    <input type="hidden" name="assignment_id" value="{{ a.assignment_id }}">
+                                                    <input type="hidden" name="tab" value="{{ active_tab }}">
+                                                    <button type="submit"
+                                                            title="Remove technician"
+                                                            aria-label="Remove {{ a.technician.display_name }}"
+                                                            class="w-6 h-6 rounded-[6px] inline-flex items-center justify-center text-[#9D9C9A] hover:text-[#C5221F] hover:bg-[#FCE8E6] transition-colors cursor-pointer">
+                                                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                                                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                                                        </svg>
+                                                    </button>
+                                                </form>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            {% if active_assignments|length > 4 %}
+                                <div class="pt-1 border-t border-[#EFEFED]">
+                                    <a href="?tab=tickets" class="text-[11.5px] font-medium text-[#0B7A44] hover:underline">
+                                        View all {{ active_assignments|length }} active assignments &rarr;
+                                    </a>
+                                </div>
+                            {% endif %}
+                        {% else %}
+                            <p class="text-[12.5px] text-[#716F6C]">No technician currently assigned.</p>
+                        {% endif %}
+                    </div>
 
                     <!-- 4-KPI Summary Strip -->
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -867,4 +1004,222 @@
         {% include 'includes/pagination.html' with data_list=page_obj %}
     {% endif %}
 </div>
+
+{% if can_assign_technician and obj.building %}
+<!-- ASSIGN TECHNICIAN MODAL -->
+<div id="assignEqTechModal"
+     class="hidden fixed inset-0 z-[100] bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-4"
+     onclick="if (event.target === this) closeAssignEqTechModal();">
+    <div class="w-full max-w-md rounded-[12px] bg-white border border-[#EAEAE9] shadow-xl overflow-visible">
+        <div class="px-5 py-4 border-b border-[#EFEFED] flex items-center justify-between rounded-t-[12px]">
+            <div>
+                <h3 class="text-[16px] font-semibold text-[#2B2823]">Assign Technician</h3>
+                <p class="text-[12px] text-[#716F6C] mt-0.5">
+                    Create and assign a maintenance task for {{ obj.equipment_name|default:obj.equipment_id }}.
+                </p>
+            </div>
+            <button type="button" onclick="closeAssignEqTechModal()" class="text-[#8E8C89] hover:text-[#2B2823] text-xl leading-none px-1 cursor-pointer">&times;</button>
+        </div>
+        <form method="POST" action="{% url 'backend:equipment_detail' obj.id %}" class="p-5 space-y-3.5">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="assign_technician">
+
+            <div>
+                <label for="eqAssignTechSelect" class="block text-[13px] font-medium text-[#2B2823] mb-1.5">
+                    Select Technician <span class="text-[#D93025]">*</span>
+                </label>
+                <select name="technician_id"
+                        id="eqAssignTechSelect"
+                        data-searchable="true"
+                        data-full-width="true"
+                        data-no-autosubmit="true"
+                        data-placeholder="Choose a technician..."
+                        data-search-placeholder="Search technicians"
+                        required
+                        class="w-full h-[40px] rounded-[8px] border border-[#EAEAE9] bg-white px-3 text-[13.5px] text-[#2B2823] focus:outline-none focus:border-[#0B7A44]">
+                    <option value="" disabled selected>Choose a technician...</option>
+                    {% for t in technicians %}
+                        <option value="{{ t.id }}">
+                            {{ t.display_name }}{% if t.phone_number %} — {{ t.phone_number }}{% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label for="eqAssignTitle" class="block text-[13px] font-medium text-[#2B2823] mb-1.5">
+                    Task Title
+                </label>
+                <input type="text"
+                       id="eqAssignTitle"
+                       name="title"
+                       value="Maintenance — {{ obj.equipment_name|default:obj.equipment_id }}"
+                       class="w-full h-[40px] rounded-[8px] border border-[#EAEAE9] bg-white px-3 text-[13.5px] text-[#2B2823] focus:outline-none focus:border-[#0B7A44]">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label for="eqAssignIssueType" class="block text-[13px] font-medium text-[#2B2823] mb-1.5">
+                        Task Type
+                    </label>
+                    <select id="eqAssignIssueType"
+                            name="issue_type"
+                            data-no-autosubmit="true"
+                            class="w-full h-[40px] rounded-[8px] border border-[#EAEAE9] bg-white px-3 text-[13.5px] text-[#2B2823] focus:outline-none focus:border-[#0B7A44]">
+                        {% for val, lbl in issue_type_choices %}
+                            <option value="{{ val }}" {% if val == 'routine' %}selected{% endif %}>{{ lbl }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label for="eqAssignPriority" class="block text-[13px] font-medium text-[#2B2823] mb-1.5">
+                        Priority
+                    </label>
+                    <select id="eqAssignPriority"
+                            name="priority"
+                            data-no-autosubmit="true"
+                            class="w-full h-[40px] rounded-[8px] border border-[#EAEAE9] bg-white px-3 text-[13.5px] text-[#2B2823] focus:outline-none focus:border-[#0B7A44]">
+                        {% for val, lbl in priority_choices %}
+                            <option value="{{ val }}" {% if val == 'medium' %}selected{% endif %}>{{ lbl }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label for="eqAssignDueDate" class="block text-[13px] font-medium text-[#2B2823] mb-1.5">
+                    Due Date <span class="text-[#8E8C89] font-normal">(Optional)</span>
+                </label>
+                <input type="date"
+                       id="eqAssignDueDate"
+                       name="due_date"
+                       value="{% if obj.next_service_due %}{{ obj.next_service_due|date:'Y-m-d' }}{% endif %}"
+                       class="w-full h-[40px] rounded-[8px] border border-[#EAEAE9] bg-white px-3 text-[13.5px] text-[#2B2823] focus:outline-none focus:border-[#0B7A44]">
+            </div>
+
+            <div>
+                <label for="eqAssignNotes" class="block text-[13px] font-medium text-[#2B2823] mb-1.5">
+                    Work Instructions / Notes <span class="text-[#8E8C89] font-normal">(Optional)</span>
+                </label>
+                <textarea id="eqAssignNotes"
+                          name="notes"
+                          rows="3"
+                          placeholder="Describe what needs to be checked or repaired..."
+                          class="w-full rounded-[8px] border border-[#EAEAE9] bg-white px-3 py-2 text-[13.5px] text-[#2B2823] focus:outline-none focus:border-[#0B7A44] resize-none"></textarea>
+            </div>
+
+            <label class="flex items-center gap-2 text-[13px] text-[#2B2823] cursor-pointer select-none">
+                <input type="checkbox" name="include_checklist" value="1" checked class="w-4 h-4 rounded text-[#0B7A44] border-[#D4D4D2] focus:ring-[#0B7A44]">
+                <span>Include equipment checklist ({{ total_components }} item{{ total_components|pluralize }})</span>
+            </label>
+
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#F2F2F0]">
+                <button type="button" onclick="closeAssignEqTechModal()" class="px-4 py-2 rounded-[8px] bg-white border border-[#EAEAE9] text-[13px] font-medium text-[#4A4947] hover:bg-[#F7F7F6] cursor-pointer">
+                    Cancel
+                </button>
+                <button type="submit" class="px-4 py-2 rounded-[8px] bg-[#0B7A44] hover:bg-[#08683A] text-white text-[13px] font-semibold cursor-pointer">
+                    Assign Technician
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function openAssignEqTechModal() {
+        const modal = document.getElementById('assignEqTechModal');
+        if (modal) {
+            modal.classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+            const trigger = modal.querySelector('.ov-dropdown-trigger');
+            const sel = document.getElementById('eqAssignTechSelect');
+            const focusTarget = trigger || sel;
+            if (focusTarget) setTimeout(() => focusTarget.focus(), 40);
+        }
+    }
+    function closeAssignEqTechModal() {
+        const modal = document.getElementById('assignEqTechModal');
+        if (modal) {
+            modal.classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        }
+    }
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            const modal = document.getElementById('assignEqTechModal');
+            if (modal && !modal.classList.contains('hidden')) {
+                closeAssignEqTechModal();
+            }
+        }
+    });
+
+    (function() {
+        let lastRightH = null;
+        let lastWinW = null;
+        let rafPending = false;
+
+        function syncChecklistHeight(force) {
+            const leftCard = document.getElementById('eqSpecsCard');
+            const rightCol = document.getElementById('eqRightCol');
+            const checklistEl = document.getElementById('eqChecklistScroll');
+            if (!leftCard || !rightCol) return;
+
+            const winW = window.innerWidth;
+            if (winW < 1024) {
+                if (force || lastWinW !== winW) {
+                    leftCard.style.minHeight = '';
+                    if (checklistEl) checklistEl.style.maxHeight = '320px';
+                    lastRightH = null;
+                    lastWinW = winW;
+                }
+                return;
+            }
+
+            const rightH = Math.round(rightCol.getBoundingClientRect().height);
+            if (!rightH) return;
+            if (!force && lastRightH === rightH && lastWinW === winW) return;
+
+            lastRightH = rightH;
+            lastWinW = winW;
+
+            leftCard.style.minHeight = '';
+            if (checklistEl) {
+                const prevScrollTop = checklistEl.scrollTop;
+                checklistEl.style.maxHeight = '0px';
+                const baseLeftH = leftCard.getBoundingClientRect().height;
+                const available = Math.max(140, Math.floor(rightH - baseLeftH));
+                checklistEl.style.maxHeight = available + 'px';
+                checklistEl.scrollTop = prevScrollTop;
+            }
+            leftCard.style.minHeight = rightH + 'px';
+        }
+
+        function scheduleSync(force) {
+            if (rafPending) return;
+            rafPending = true;
+            requestAnimationFrame(function() {
+                rafPending = false;
+                syncChecklistHeight(!!force);
+            });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function() { scheduleSync(true); });
+        } else {
+            scheduleSync(true);
+        }
+        window.addEventListener('load', function() { scheduleSync(true); });
+        window.addEventListener('resize', function() { scheduleSync(false); });
+
+        if (typeof ResizeObserver !== 'undefined') {
+            const rightCol = document.getElementById('eqRightCol');
+            if (rightCol) {
+                new ResizeObserver(function() { scheduleSync(false); }).observe(rightCol);
+            }
+        }
+    })();
+</script>
 {% endblock %}

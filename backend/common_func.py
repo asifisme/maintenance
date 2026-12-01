@@ -3,7 +3,21 @@ from django.conf import settings
 from django.template.loader import render_to_string
 from django.core.mail import  get_connection
 
-from backend.models import UserMenuPermission
+from backend.models import UserMenuPermission, Technician
+
+
+def get_technician_portal_profile(user):
+    """Return active Technician profile if user is a dedicated non-admin technician portal account."""
+    if not user or not getattr(user, 'is_authenticated', False):
+        return None
+    if getattr(user, 'is_superuser', False) or getattr(user, 'is_staff', False):
+        return None
+    tech = Technician.objects.filter(user=user, deleted=False, is_active=True).first()
+    if not tech:
+        return None
+    if UserMenuPermission.objects.filter(user=user, is_active=True, can_view=True).exists():
+        return None
+    return tech
 
 
 def checkUserPermission(request, access_type, menu_url):

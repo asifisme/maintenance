@@ -78,9 +78,15 @@
     <svg class="w-3.5 h-3.5 text-[#9E9D9B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
     </svg>
-    <a href="{% url 'backend:ticket_list' %}" class="px-3 py-1 rounded-[6px] bg-[#EAEAE8] text-[#5C5B59] font-medium hover:bg-[#E0E0DF] transition-colors shrink-0">
-        Tickets
-    </a>
+    {% if is_technician_portal %}
+        <a href="{% url 'backend:technician_details' portal_technician.id %}?tab=tasks" class="px-3 py-1 rounded-[6px] bg-[#EAEAE8] text-[#5C5B59] font-medium hover:bg-[#E0E0DF] transition-colors shrink-0">
+            Assigned Tasks
+        </a>
+    {% else %}
+        <a href="{% url 'backend:ticket_list' %}" class="px-3 py-1 rounded-[6px] bg-[#EAEAE8] text-[#5C5B59] font-medium hover:bg-[#E0E0DF] transition-colors shrink-0">
+            Tickets
+        </a>
+    {% endif %}
     <svg class="w-3.5 h-3.5 text-[#9E9D9B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
     </svg>
@@ -94,51 +100,21 @@
 {% block page_header %}
 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-5">
     <div class="flex items-start gap-3">
-        <a href="{% url 'backend:ticket_list' %}"
-           title="Back to Tickets"
+        <a href="{% if is_technician_portal %}{% url 'backend:technician_details' portal_technician.id %}?tab=tasks{% else %}{% url 'backend:ticket_list' %}{% endif %}"
+           title="{% if is_technician_portal %}Back to Tasks{% else %}Back to Tickets{% endif %}"
            class="mt-0.5 w-9 h-9 rounded-[8px] bg-white border border-[#EAEAE9] flex items-center justify-center text-[#5C5B59] hover:text-[#2B2823] hover:bg-[#F7F7F6] shrink-0 transition-colors">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M15 18l-6-6 6-6" />
             </svg>
         </a>
         <div>
-            <div class="flex flex-wrap items-center gap-2.5">
-                <h1 id="page_title" class="tkt-mono text-[22px] lg:text-[25px] font-medium text-[#2B2823] leading-tight">
-                    #{{ obj.id }} — {{ obj.title }}
-                </h1>
-                {% if stage_key == 'resolved' %}
-                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-[#E7F6EC] text-[#0B7A44] border border-[#CEEAD6]">
-                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                        {{ stage_label }}
-                    </span>
-                {% elif stage_key == 'pending_review' %}
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-[#EEF2FF] text-[#4338CA] border border-[#C7D2FE]">
-                        {{ stage_label }}
-                    </span>
-                {% elif stage_key == 'in_progress' %}
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-[#FEF3E6] text-[#C86E12] border border-[#FDD8B5]">
-                        {{ stage_label }}
-                    </span>
-                {% elif stage_key == 'accepted' %}
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD]">
-                        {{ stage_label }}
-                    </span>
-                {% elif stage_key == 'assigned' %}
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-[#F3E8FD] text-[#7C3AED] border border-[#E9D5FF]">
-                        {{ stage_label }}
-                    </span>
-                {% else %}
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-[#E8F0FE] text-[#1A73E8] border border-[#D2E3FC]">
-                        {{ stage_label }}
-                    </span>
-                {% endif %}
-            </div>
-            <p class="text-[12.5px] text-[#8E8C89] mt-1">
-                Opened {{ obj.opened_at|date:"d M Y, g:i A" }} &bull; Last updated {{ obj.updated_at|date:"d M Y, g:i A" }}
-            </p>
+            <h1 id="page_title" class="tkt-mono text-[22px] lg:text-[25px] font-medium text-[#2B2823] leading-tight">
+                #{{ obj.id }} — {{ obj.title }}
+            </h1>
         </div>
     </div>
 
+    {% if not is_technician_portal %}
     <div class="flex items-center gap-2 shrink-0">
         <a href="{% url 'backend:ticket_update' obj.id %}"
            class="inline-flex items-center justify-center px-4 py-2 rounded-[8px] bg-white border border-[#EAEAE9] text-[13.5px] font-medium text-[#2B2823] hover:bg-[#F7F7F6] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors">
@@ -157,6 +133,14 @@
             </button>
         {% endif %}
     </div>
+    {% elif approved_record %}
+    <div class="flex items-center gap-2 shrink-0">
+        <a href="{% url 'backend:service_history_detail' approved_record.id %}"
+           class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-[8px] bg-[#0B7A44] hover:bg-[#08683A] text-white text-[13.5px] font-semibold shadow-sm transition-colors">
+            <span>Service Record (SR-{{ approved_record.id|stringformat:"03d" }})</span>
+        </a>
+    </div>
+    {% endif %}
 </div>
 {% endblock %}
 
@@ -237,8 +221,31 @@
 
             <!-- 1. BUILDING REQUEST & EQUIPMENT DETAILS -->
             <div class="figma-card-outer">
-                <div class="px-2.5 flex items-center justify-between">
-                    <h2 class="text-[15.5px] font-semibold text-[#2B2823] tracking-tight">Request Details</h2>
+                <div class="px-2.5 flex flex-wrap items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="text-[15.5px] font-semibold text-[#2B2823] tracking-tight">Request Details</h2>
+                            {% if stage_key == 'resolved' %}
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#E7F6EC] text-[#0B7A44] border border-[#CEEAD6]">
+                                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                    {{ stage_label }}
+                                </span>
+                            {% elif stage_key == 'pending_review' %}
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#EEF2FF] text-[#4338CA] border border-[#C7D2FE]">{{ stage_label }}</span>
+                            {% elif stage_key == 'in_progress' %}
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#FEF3E6] text-[#C86E12] border border-[#FDD8B5]">{{ stage_label }}</span>
+                            {% elif stage_key == 'accepted' %}
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD]">{{ stage_label }}</span>
+                            {% elif stage_key == 'assigned' %}
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#F3E8FD] text-[#7C3AED] border border-[#E9D5FF]">{{ stage_label }}</span>
+                            {% else %}
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#E8F0FE] text-[#1A73E8] border border-[#D2E3FC]">{{ stage_label }}</span>
+                            {% endif %}
+                        </div>
+                        <p class="text-[12px] text-[#8E8C89] mt-0.5">
+                            Opened {{ obj.opened_at|date:"d M Y, g:i A" }} &bull; Last updated {{ obj.updated_at|date:"d M Y, g:i A" }}
+                        </p>
+                    </div>
                     <div class="flex items-center gap-2">
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-medium bg-[#EAEAE8] text-[#4A4947]">
                             {{ obj.get_issue_type_display }}
@@ -268,9 +275,13 @@
                                 </span>
                                 <span class="detail-value">
                                     {% if obj.building %}
-                                        <a href="{% url 'backend:building_details' obj.building.id %}" class="text-[#0B7A44] hover:underline font-semibold">
-                                            {{ obj.building.name }}
-                                        </a>
+                                        {% if is_technician_portal %}
+                                            <span class="text-[#2B2823] font-semibold">{{ obj.building.name }}</span>
+                                        {% else %}
+                                            <a href="{% url 'backend:building_details' obj.building.id %}" class="text-[#0B7A44] hover:underline font-semibold">
+                                                {{ obj.building.name }}
+                                            </a>
+                                        {% endif %}
                                         {% if obj.building.building_id %}
                                             <span class="tkt-mono text-[11.5px] text-[#8E8C89] ml-1">({{ obj.building.building_id }})</span>
                                         {% endif %}
@@ -288,9 +299,13 @@
                                 </span>
                                 <span class="detail-value">
                                     {% if obj.equipment %}
-                                        <a href="{% url 'backend:equipment_detail' obj.equipment.id %}" class="text-[#2B2823] hover:text-[#0B7A44] hover:underline font-semibold">
-                                            {{ obj.equipment.equipment_name|default:obj.equipment.equipment_id }}
-                                        </a>
+                                        {% if is_technician_portal %}
+                                            <span class="text-[#2B2823] font-semibold">{{ obj.equipment.equipment_name|default:obj.equipment.equipment_id }}</span>
+                                        {% else %}
+                                            <a href="{% url 'backend:equipment_detail' obj.equipment.id %}" class="text-[#2B2823] hover:text-[#0B7A44] hover:underline font-semibold">
+                                                {{ obj.equipment.equipment_name|default:obj.equipment.equipment_id }}
+                                            </a>
+                                        {% endif %}
                                         <div class="text-[12px] text-[#8E8C89] mt-0.5">
                                             <span class="tkt-mono">{{ obj.equipment.equipment_id }}</span>
                                             {% if obj.equipment.equipment_type %} &bull; {{ obj.equipment.equipment_type.name }}{% endif %}
@@ -363,7 +378,12 @@
                                             {% else %}
                                                 <span class="w-4 h-4 rounded-full border border-[#CFCED0] bg-white shrink-0"></span>
                                             {% endif %}
-                                            <span class="text-[13px] font-medium text-[#2B2823]">{{ item.title }}</span>
+                                            <div class="min-w-0">
+                                                <span class="text-[13px] font-semibold text-[#2B2823]">{{ item.title }}</span>
+                                                {% if item.description %}
+                                                    <span class="text-[12.5px] text-[#5C5B59] ml-1.5">&mdash; {{ item.description }}</span>
+                                                {% endif %}
+                                            </div>
                                         </div>
                                         <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 {% if item.is_completed %}bg-[#E7F6EC] text-[#0B7A44]{% else %}bg-[#EAEAE8] text-[#716F6C]{% endif %}">
                                             {% if item.is_completed %}Done{% else %}Pending{% endif %}
@@ -500,6 +520,7 @@
                                 </div>
                             {% endif %}
 
+                            {% if not is_technician_portal %}
                             <!-- Supervisor Decision Actions -->
                             <div class="pt-3 border-t border-[#E0E7FF] space-y-3">
                                 <form method="POST" action="{% url 'backend:ticket_detail' obj.id %}" id="approveReviewForm" class="space-y-2.5">
@@ -565,6 +586,7 @@
                                     </div>
                                 </form>
                             </div>
+                            {% endif %}
                         </div>
                     {% endif %}
 
@@ -753,28 +775,32 @@
                 <div class="figma-card-inner space-y-3">
                     {% if stage_key == 'open' %}
                         <p class="text-[13px] text-[#5C5B59] leading-relaxed">
-                            No technician is currently assigned. Assign a technician so they can review and accept this task.
+                            No technician is currently assigned.{% if not is_technician_portal %} Assign a technician so they can review and accept this task.{% endif %}
                         </p>
+                        {% if not is_technician_portal %}
                         <button type="button"
                                 onclick="document.getElementById('assignModal').classList.remove('hidden')"
                                 class="w-full py-2.5 px-4 rounded-[8px] bg-[#0B7A44] hover:bg-[#08683A] text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer">
                             <span>Assign Technician</span>
                         </button>
+                        {% endif %}
 
                     {% elif stage_key == 'assigned' %}
                         <div class="rounded-[8px] bg-[#FEF9E7] border border-[#FDE68A] px-3 py-2.5 text-[12.5px] text-[#92400E] leading-relaxed">
                             <strong>Waiting for Technician Acceptance:</strong>
                             {% if first_pending_row %}{{ first_pending_row.technician.display_name }}{% else %}The assigned technician{% endif %} must accept or decline this assignment from their Technician Profile before work can begin.
                         </div>
+                        {% if not is_technician_portal %}
                         <button type="button"
                                 onclick="document.getElementById('assignModal').classList.remove('hidden')"
                                 class="w-full py-2.5 px-4 rounded-[8px] bg-[#0B7A44] hover:bg-[#08683A] text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer">
                             <span>Assign Another Technician</span>
                         </button>
+                        {% endif %}
                         {% if first_pending_row %}
                             <a href="{% url 'backend:technician_details' first_pending_row.technician.id %}"
                                class="w-full py-2 px-3 rounded-[8px] bg-white border border-[#EAEAE9] text-[#2B2823] hover:bg-[#F7F7F6] text-[12.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors">
-                                <span>View {{ first_pending_row.technician.display_name }}'s Profile</span>
+                                <span>{% if is_technician_portal %}Go to My Tasks{% else %}View {{ first_pending_row.technician.display_name }}'s Profile{% endif %}</span>
                             </a>
                         {% endif %}
 
@@ -783,37 +809,41 @@
                             <strong>Task Accepted!</strong>
                             {% if first_accepted_row %}{{ first_accepted_row.technician.display_name }} accepted the assignment.{% endif %} Waiting for the technician to verify equipment QR &amp; PIN and start work.
                         </div>
+                        {% if not is_technician_portal %}
                         <button type="button"
                                 onclick="document.getElementById('assignModal').classList.remove('hidden')"
                                 class="w-full py-2.5 px-4 rounded-[8px] bg-white border border-[#EAEAE9] hover:bg-[#F7F7F6] text-[#2B2823] text-[13px] font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer">
                             <span>Assign Another Technician</span>
                         </button>
+                        {% endif %}
                         {% if first_accepted_row %}
                             <a href="{% url 'backend:technician_details' first_accepted_row.technician.id %}"
                                class="w-full py-2 px-3 rounded-[8px] bg-[#F5F5F4] hover:bg-[#EAEAE8] text-[#2B2823] text-[12.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors">
-                                <span>View {{ first_accepted_row.technician.display_name }}'s Profile</span>
+                                <span>{% if is_technician_portal %}Go to My Tasks{% else %}View {{ first_accepted_row.technician.display_name }}'s Profile{% endif %}</span>
                             </a>
                         {% endif %}
 
                     {% elif stage_key == 'in_progress' %}
                         <div class="rounded-[8px] bg-[#FEF3E6] border border-[#FDD8B5] px-3 py-2.5 text-[12.5px] text-[#9A3412] leading-relaxed">
-                            <strong>Work In Progress:</strong> The technician is currently working on this equipment. Once completed, they will submit their work report for your review.
+                            <strong>Work In Progress:</strong> The technician is currently working on this equipment. Once completed, they will submit their work report for supervisor review.
                         </div>
                         {% if first_accepted_row %}
-                            <a href="{% url 'backend:technician_details' first_accepted_row.technician.id %}"
+                            <a href="{% if is_technician_portal %}{% url 'backend:technician_task_detail' portal_technician.id obj.id %}{% else %}{% url 'backend:technician_details' first_accepted_row.technician.id %}{% endif %}"
                                class="w-full py-2 px-3 rounded-[8px] bg-white border border-[#EAEAE9] text-[#2B2823] hover:bg-[#F7F7F6] text-[12.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors">
-                                <span>View {{ first_accepted_row.technician.display_name }}'s Profile</span>
+                                <span>{% if is_technician_portal %}Open Task Checklist{% else %}View {{ first_accepted_row.technician.display_name }}'s Profile{% endif %}</span>
                             </a>
                         {% endif %}
 
                     {% elif stage_key == 'pending_review' %}
                         <div class="rounded-[8px] bg-[#EEF2FF] border border-[#C7D2FE] px-3 py-2.5 text-[12.5px] text-[#3730A3]">
-                            <strong>Pending Supervisor Review:</strong> Review the submitted work report. Approving it resolves this ticket and moves it into Service History.
+                            <strong>Pending Supervisor Review:</strong> {% if is_technician_portal %}Your submitted work report is awaiting supervisor approval.{% else %}Review the submitted work report. Approving it resolves this ticket and moves it into Service History.{% endif %}
                         </div>
+                        {% if not is_technician_portal %}
                         <a href="#supervisorReviewSection"
                            class="w-full py-2.5 px-4 rounded-[8px] bg-[#0B7A44] hover:bg-[#08683A] text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors">
                             <span>Go to Supervisor Review</span>
                         </a>
+                        {% endif %}
 
                     {% elif stage_key == 'resolved' %}
                         <div class="rounded-[8px] bg-[#E7F6EC] border border-[#CEEAD6] px-3 py-2.5 text-[12.5px] text-[#0B7A44]">
@@ -824,7 +854,7 @@
                                class="w-full py-2.5 px-4 rounded-[8px] bg-[#0B7A44] hover:bg-[#08683A] text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors">
                                 <span>Open Service History (SR-{{ approved_record.id|stringformat:"03d" }})</span>
                             </a>
-                        {% else %}
+                        {% elif not is_technician_portal %}
                             <a href="{% url 'backend:service_history' %}?source=Request"
                                class="w-full py-2.5 px-4 rounded-[8px] bg-[#0B7A44] hover:bg-[#08683A] text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors">
                                 <span>View Service History</span>
@@ -838,7 +868,7 @@
             <div class="figma-card-outer">
                 <div class="px-2.5 flex items-center justify-between">
                     <h2 class="text-[15.5px] font-semibold text-[#2B2823] tracking-tight">Assigned Technicians</h2>
-                    {% if stage_key != 'resolved' %}
+                    {% if stage_key != 'resolved' and not is_technician_portal %}
                         <button type="button"
                                 onclick="document.getElementById('assignModal').classList.remove('hidden')"
                                 class="text-[12.5px] font-semibold text-[#0B7A44] hover:underline cursor-pointer">
@@ -968,6 +998,11 @@
             <div>
                 <label class="block text-[13px] font-medium text-[#2B2823] mb-1.5">Select Technician <span class="text-[#D93025]">*</span></label>
                 <select name="technician_id"
+                        data-searchable="true"
+                        data-full-width="true"
+                        data-no-autosubmit="true"
+                        data-placeholder="Select a technician..."
+                        data-search-placeholder="Search technicians"
                         required
                         class="w-full h-[41px] rounded-[13px] bg-white border border-[#F0F0F0] px-3 text-[13.5px] text-[#2B2823] shadow-sm focus:outline-none focus:border-[#0B7A44]">
                     <option value="" disabled selected>Select a technician...</option>

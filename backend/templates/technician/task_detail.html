@@ -99,12 +99,14 @@
 {% endblock %}
 
 {% block breadcrumb %}
-    <svg class="w-3.5 h-3.5 text-[#9E9D9B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-    </svg>
-    <a href="{% url 'backend:technician_list' %}" class="px-3 py-1 rounded-[6px] bg-[#EAEAE8] text-[#5C5B59] font-medium hover:bg-[#E0E0DF] transition-colors shrink-0">
-        Technicians
-    </a>
+    {% if not is_technician_portal %}
+        <svg class="w-3.5 h-3.5 text-[#9E9D9B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+        <a href="{% url 'backend:technician_list' %}" class="px-3 py-1 rounded-[6px] bg-[#EAEAE8] text-[#5C5B59] font-medium hover:bg-[#E0E0DF] transition-colors shrink-0">
+            Technicians
+        </a>
+    {% endif %}
     <svg class="w-3.5 h-3.5 text-[#9E9D9B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
     </svg>
@@ -134,79 +136,9 @@
                 </svg>
             </a>
             <div class="min-w-0 flex-1">
-                <div class="flex flex-wrap items-center gap-2">
-                    <h1 id="page_title" class="task-mono text-[20px] sm:text-[24px] font-medium text-[#2B2823] leading-tight">
-                        #{{ ticket.id }} — {{ ticket.title }}
-                    </h1>
-                    <div class="hidden sm:inline-flex items-center gap-1.5 flex-wrap">
-                        {% if approved_record or ticket.status == 'resolved' or ticket.status == 'closed' %}
-                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-[#E7F6EC] text-[#0B7A44] border border-[#CEEAD6] whitespace-nowrap">
-                                <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                Completed &amp; Approved
-                            </span>
-                        {% elif pending_record or ticket.status == 'pending_review' %}
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-[#EEF2FF] text-[#4338CA] border border-[#C7D2FE] whitespace-nowrap">
-                                Submitted — Pending Review
-                            </span>
-                        {% elif needs_rework %}
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-[#FCE8E6] text-[#C5221F] border border-[#FAD2CF] whitespace-nowrap">
-                                Revision #{{ revision_count }} Required
-                            </span>
-                        {% else %}
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-[#FEF3E6] text-[#C86E12] border border-[#FDD8B5] whitespace-nowrap">
-                                In Progress
-                            </span>
-                        {% endif %}
-                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#E7F6EC] text-[#0B7A44] whitespace-nowrap">
-                            <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                            QR &amp; PIN Verified
-                        </span>
-                    </div>
-                </div>
-                <p class="hidden sm:block text-[12.5px] text-[#716F6C] mt-1.5">
-                    Assigned to <strong class="text-[#2B2823]">{{ tech.display_name }}</strong>
-                    {% if activity and activity.started_at %} &bull; Started {{ activity.started_at|date:"d M Y, g:i A" }}{% endif %}
-                    {% if review_count > 0 %} &bull; Reviews: {{ review_count }} ({{ revision_count }} revision{{ revision_count|pluralize }}){% endif %}
-                </p>
-            </div>
-        </div>
-
-        <!-- Mobile-only Clean Organized Badges & Metadata Block (Full Width, Un-indented) -->
-        <div class="sm:hidden mt-2.5 space-y-2">
-            <div class="flex flex-wrap items-center gap-1.5">
-                {% if approved_record or ticket.status == 'resolved' or ticket.status == 'closed' %}
-                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#E7F6EC] text-[#0B7A44] border border-[#CEEAD6] whitespace-nowrap">
-                        <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                        Completed &amp; Approved
-                    </span>
-                {% elif pending_record or ticket.status == 'pending_review' %}
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#EEF2FF] text-[#4338CA] border border-[#C7D2FE] whitespace-nowrap">
-                        Submitted — Pending Review
-                    </span>
-                {% elif needs_rework %}
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#FCE8E6] text-[#C5221F] border border-[#FAD2CF] whitespace-nowrap">
-                        Revision #{{ revision_count }} Required
-                    </span>
-                {% else %}
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#FEF3E6] text-[#C86E12] border border-[#FDD8B5] whitespace-nowrap">
-                        In Progress
-                    </span>
-                {% endif %}
-                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#E7F6EC] text-[#0B7A44] whitespace-nowrap">
-                    <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                    QR &amp; PIN Verified
-                </span>
-            </div>
-            <div class="rounded-[8px] bg-white/80 border border-[#EAEAE9] px-3 py-2 text-[12px] text-[#716F6C] flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span>Assigned to <strong class="text-[#2B2823]">{{ tech.display_name }}</strong></span>
-                {% if activity and activity.started_at %}
-                    <span class="text-[#C7C6C4]">&bull;</span>
-                    <span>Started {{ activity.started_at|date:"d M Y, g:i A" }}</span>
-                {% endif %}
-                {% if review_count > 0 %}
-                    <span class="text-[#C7C6C4]">&bull;</span>
-                    <span>Reviews: {{ review_count }} ({{ revision_count }} revision{{ revision_count|pluralize }})</span>
-                {% endif %}
+                <h1 id="page_title" class="task-mono text-[20px] sm:text-[24px] font-medium text-[#2B2823] leading-tight">
+                    #{{ ticket.id }} — {{ ticket.title }}
+                </h1>
             </div>
         </div>
     </div>
@@ -297,9 +229,14 @@
                                                        class="task-checkbox mt-0.5 w-5 h-5 rounded-[5px] accent-[#0B7A44] cursor-pointer shrink-0">
                                                 <div class="flex-1 min-w-0">
                                                     <div class="flex items-center justify-between gap-2">
-                                                        <span class="text-[14px] font-semibold text-[#2B2823] leading-snug {% if item.is_completed %}line-through text-[#0B7A44]{% endif %}" data-item-title>
-                                                            {{ forloop.counter }}. {{ item.title }}
-                                                        </span>
+                                                        <div class="min-w-0">
+                                                            <span class="text-[14px] font-semibold text-[#2B2823] leading-snug {% if item.is_completed %}line-through text-[#0B7A44]{% endif %}" data-item-title>
+                                                                {{ forloop.counter }}. {{ item.title }}
+                                                            </span>
+                                                            {% if item.description %}
+                                                                <span class="text-[12.5px] text-[#5C5B59] ml-1.5">&mdash; {{ item.description }}</span>
+                                                            {% endif %}
+                                                        </div>
                                                         <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 {% if item.is_completed %}bg-[#E7F6EC] text-[#0B7A44]{% else %}bg-[#EAEAE8] text-[#716F6C]{% endif %}" data-item-pill>
                                                             {% if item.is_completed %}Done{% else %}Pending{% endif %}
                                                         </span>
@@ -431,7 +368,12 @@
                                                 {% else %}
                                                     <span class="mt-0.5 w-5 h-5 rounded-full bg-[#EAEAE8] text-[#716F6C] flex items-center justify-center shrink-0 text-[11px] font-bold">&ndash;</span>
                                                 {% endif %}
-                                                <span class="text-[13.5px] font-semibold text-[#2B2823] leading-snug">{{ item.title }}</span>
+                                                <div class="min-w-0">
+                                                    <span class="text-[13.5px] font-semibold text-[#2B2823] leading-snug">{{ item.title }}</span>
+                                                    {% if item.description %}
+                                                        <span class="text-[12.5px] text-[#5C5B59] ml-1.5">&mdash; {{ item.description }}</span>
+                                                    {% endif %}
+                                                </div>
                                             </div>
                                             <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 {% if item.is_completed %}bg-[#E7F6EC] text-[#0B7A44]{% else %}bg-[#EAEAE8] text-[#716F6C]{% endif %}">
                                                 {% if item.is_completed %}Completed{% else %}Not Checked{% endif %}
@@ -470,8 +412,51 @@
             {% endif %}
         </div>
 
-        <!-- RIGHT COLUMN: Equipment & Building Info + Reported Issue + Revision History -->
+        <!-- RIGHT COLUMN: Task Status + Equipment & Building Info + Reported Issue + Revision History -->
         <div class="space-y-[10px]">
+            <!-- Task Status -->
+            <div class="figma-card-outer">
+                <div class="px-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-[15.5px] font-semibold text-[#2B2823] tracking-tight">Task Status</h2>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        {% if approved_record or ticket.status == 'resolved' or ticket.status == 'closed' %}
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#E7F6EC] text-[#0B7A44] border border-[#CEEAD6] whitespace-nowrap">
+                                <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                Completed &amp; Approved
+                            </span>
+                        {% elif pending_record or ticket.status == 'pending_review' %}
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#EEF2FF] text-[#4338CA] border border-[#C7D2FE] whitespace-nowrap">Submitted — Pending Review</span>
+                        {% elif needs_rework %}
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#FCE8E6] text-[#C5221F] border border-[#FAD2CF] whitespace-nowrap">Revision #{{ revision_count }} Required</span>
+                        {% else %}
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#FEF3E6] text-[#C86E12] border border-[#FDD8B5] whitespace-nowrap">In Progress</span>
+                        {% endif %}
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#E7F6EC] text-[#0B7A44] whitespace-nowrap">
+                            <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                            QR &amp; PIN Verified
+                        </span>
+                    </div>
+                </div>
+                <div class="figma-card-inner">
+                    <div class="detail-row">
+                        <span class="detail-label">Assigned To :</span>
+                        <span class="detail-value font-semibold">{{ tech.display_name }}</span>
+                    </div>
+                    {% if activity and activity.started_at %}
+                        <div class="detail-row">
+                            <span class="detail-label">Started :</span>
+                            <span class="detail-value">{{ activity.started_at|date:"d M Y, g:i A" }}</span>
+                        </div>
+                    {% endif %}
+                    {% if review_count > 0 %}
+                        <div class="detail-row">
+                            <span class="detail-label">Reviews :</span>
+                            <span class="detail-value">{{ review_count }} ({{ revision_count }} revision{{ revision_count|pluralize }})</span>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
             <!-- Equipment & Location -->
             <div class="figma-card-outer">
                 <div class="px-2.5 flex items-center justify-between">
